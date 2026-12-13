@@ -1,10 +1,10 @@
 {
-  "builtAt": "2026-12-13T18:04:46+00:00",
+  "builtAt": "2026-12-13T18:09:19+00:00",
   "datasetVersion": "2026.12-demo-v6",
   "format": "cmc-workspace-share-v1",
   "cipher": "AES-256-GCM",
   "kdf": "PBKDF2-SHA256",
   "iterations": 600000,
-  "ciphertextSha256": "0d8d3ff611d853758726ad34962fc8716e7e82b7d8aa1239aee4afb7b810c1fa",
+  "ciphertextSha256": "3ce9e3f28a0c6b6a0cf5a67f991b6eebe809423687424fc26a41c9f974a01d1b",
   "entry": "index.html"
 }
