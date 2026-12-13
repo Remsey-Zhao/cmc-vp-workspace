@@ -1,6 +1,7 @@
 import { getData } from "../store.js";
 import { esc, badge, toast, emptyState, openModal, icon } from "../ui.js";
 import { buildNewsAgentBrief, topicToneClass } from "../news-agent.js";
+import { fetchLiveNews, mergeLiveSnapshot } from "../news-live.js";
 
 const CACHE_KEY = "cmc_news_cache_v1";
 const REFRESH_MS = 5 * 60 * 1000;
@@ -66,6 +67,7 @@ export function renderNews(root) {
     snapshot: null,
     forecast: null,
     fallback: false,
+    live: false,
     loading: true,
     error: "",
   };
@@ -84,10 +86,10 @@ export function renderNews(root) {
     </div>
 
     <div class="news-monitor-bar" id="newsMonitorBar">
-      <span class="news-live"><i></i><strong>监控运行中</strong></span>
+      <span class="news-live"><i></i><strong id="newsMode">监控准备中</strong></span>
       <span id="newsUpdated">正在读取新闻快照…</span>
       <span id="newsSourceStatus"></span>
-      <span class="news-monitor-note">公开 RSS · 规则分类 · 非投资建议</span>
+      <span class="news-monitor-note">公开 RSS · 实时刷新经公共代理 · 非投资建议</span>
     </div>
 
     <div class="filter-bar">
@@ -114,6 +116,7 @@ export function renderNews(root) {
   const count = root.querySelector("#newsCount");
   const updated = root.querySelector("#newsUpdated");
   const sourceStatus = root.querySelector("#newsSourceStatus");
+  const modeLabel = root.querySelector("#newsMode");
 
   function filteredItems() {
     if (!state.snapshot) return [];
@@ -199,6 +202,7 @@ export function renderNews(root) {
     if (state.loading) {
       updated.textContent = "正在读取新闻快照…";
       sourceStatus.textContent = "";
+      modeLabel.textContent = "监控准备中";
       return;
     }
     if (!state.snapshot) {
@@ -206,7 +210,10 @@ export function renderNews(root) {
       sourceStatus.textContent = "";
       return;
     }
-    updated.textContent = `最近更新 ${formatDate(state.snapshot.generatedAt)}`;
+    modeLabel.textContent = state.live ? "实时模式" : "快照模式";
+    updated.textContent = state.live
+      ? `实时抓取 ${formatDate(state.snapshot.liveAt || state.snapshot.generatedAt)}`
+      : `快照更新 ${formatDate(state.snapshot.generatedAt)}`;
     const sources = state.snapshot.sources || [];
     sourceStatus.textContent = `${sources.filter((source) => source.status === "ok").length}/${sources.length} 个来源 · ${state.snapshot.items?.length || 0} 条`;
     sourceStatus.className = state.fallback ? "tone-amber" : "tone-teal";
@@ -220,6 +227,7 @@ export function renderNews(root) {
   function applySnapshot(snapshot, fallback) {
     state.snapshot = snapshot;
     state.fallback = fallback;
+    state.live = Boolean(snapshot.mode === "live" || snapshot.liveAt);
     state.loading = false;
     state.error = "";
     state.forecast = buildNewsAgentBrief(snapshot, data);
@@ -239,6 +247,11 @@ export function renderNews(root) {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const snapshot = await response.json();
       if (!Array.isArray(snapshot.items)) throw new Error("news.json 格式不正确");
+      const cached = readCache();
+      if (cached && Array.isArray(cached.items) && Date.parse(cached.generatedAt || "") > Date.parse(snapshot.generatedAt || "")) {
+        applySnapshot(cached, false);
+        return;
+      }
       cacheSnapshot(snapshot);
       applySnapshot(snapshot, false);
     } catch (error) {
@@ -269,16 +282,30 @@ export function renderNews(root) {
     });
   });
 
+  async function refreshLive({ silent = false } = {}) {
+    if (!silent) toast("正在实时抓取公开 RSS…", "teal");
+    try {
+      const live = await fetchLiveNews();
+      const merged = mergeLiveSnapshot(state.snapshot, live);
+      cacheSnapshot(merged);
+      state.live = true;
+      applySnapshot(merged, false);
+      if (!silent) toast(`已抓取 ${live.items.length} 条实时新闻`, "green");
+    } catch (error) {
+      if (!silent) toast(`实时抓取失败，继续使用快照：${error.message}`, "amber");
+      if (!state.snapshot) loadNews();
+    }
+  }
+
   root.querySelector("[data-news-refresh]")?.addEventListener("click", () => {
-    toast("正在刷新公开新闻源…", "teal");
-    loadNews();
+    refreshLive();
   });
 
   root.querySelector("[data-news-sources]")?.addEventListener("click", () => {
     const sources = state.snapshot?.sources || [];
     openModal({
       title: "新闻监控源",
-      body: `<div class="notice">每 30 分钟抓取公开 RSS；失败源会跳过，不影响其他来源。新闻只在同源 <code>news.json</code> 读取，不把工作台数据发到外部。</div>
+      body: `<div class="notice">默认读取同源 <code>news.json</code> 快照；点击“刷新新闻”会通过公共 RSS 代理尝试实时抓取，失败源会跳过并回退快照。不会把工作台数据集发到外部。</div>
         <div class="news-source-list">${sources.map((source) => `<div class="news-source-row"><span class="badge tone-${source.status === "ok" ? "green" : source.status === "skipped" ? "gray" : "amber"}">${source.status === "ok" ? "正常" : source.status === "skipped" ? "跳过" : "异常"}</span><span><strong>${safeUrl(source.url) ? `<a href="${esc(safeUrl(source.url))}" target="_blank" rel="noopener noreferrer">${esc(source.name)} ↗</a>` : esc(source.name)}</strong><small>${esc(source.url)}</small></span><em>${source.count || 0} 条</em>${source.error ? `<small class="tone-amber">${esc(source.error)}</small>` : ""}</div>`).join("") || `<p class="small dim">尚未加载监控源。</p>`}</div>
         <div class="notice warn" style="margin-top:10px">公开 RSS 标题/摘要未逐条核验；分类、影响和预测为规则推断，不构成投资建议。</div>`,
       actions: `<button class="btn primary" data-action="modal-close">关闭</button>`,
@@ -291,6 +318,13 @@ export function renderNews(root) {
       clearInterval(timer);
       return;
     }
-    if (document.visibilityState === "visible") loadNews({ silent: true });
+    if (document.visibilityState === "visible" && !state.live) loadNews({ silent: true });
   }, REFRESH_MS);
+  const liveTimer = setInterval(() => {
+    if (!root.isConnected) {
+      clearInterval(liveTimer);
+      return;
+    }
+    if (document.visibilityState === "visible") refreshLive({ silent: true });
+  }, 30 * 60 * 1000);
 }
