@@ -98,7 +98,7 @@ export function sparkline(values, { width = 120, height = 32, tone = "teal" } = 
 }
 
 export function heatmap(rows, cols, matrix, { tone = "teal" } = {}) {
-  return `<div class="heatmap"><div class="heat-head"><span></span>${cols.map((c) => `<span>${esc(c)}</span>`).join("")}</div>${rows.map((row, ri) => `<div class="heat-row"><span>${esc(row)}</span>${cols.map((_, ci) => {
+  return `<div class="heatmap" style="--heat-cols:${cols.length}"><div class="heat-head"><span></span>${cols.map((c) => `<span title="${esc(c)}">${esc(c)}</span>`).join("")}</div>${rows.map((row, ri) => `<div class="heat-row"><span>${esc(row)}</span>${cols.map((_, ci) => {
     const v = matrix[ri]?.[ci] ?? 0;
     const alpha = Math.max(0.05, Math.min(0.9, v / 100));
     return `<i style="background:${color(tone)};opacity:${alpha}" title="${v}"></i>`;

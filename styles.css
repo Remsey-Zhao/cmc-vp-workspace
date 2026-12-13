@@ -853,6 +853,13 @@ table.data .name-cell small { display: block; color: var(--dim); font-size: 9px;
 .risk-row strong { font-size: 10px; }
 .risk-row p { font-size: 9px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 
+.heatmap { display: grid; gap: 3px; overflow-x: auto; padding-bottom: 6px; }
+.heat-head, .heat-row { display: grid; grid-template-columns: 96px repeat(var(--heat-cols, 12), minmax(28px, 1fr)); gap: 3px; align-items: center; min-width: 540px; }
+.heat-head span { font: 8px var(--mono); color: var(--dim); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heat-row > span { font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heat-row i { display: block; height: 18px; border-radius: 1px; }
+.heatmap::-webkit-scrollbar { height: 6px; }
+
 .scenario-switch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--line-soft); border: 1px solid var(--line-soft); margin-bottom: 12px; }
 .scenario-card { display: grid; gap: 3px; text-align: left; border: 0; background: var(--panel); color: var(--muted); padding: 11px 12px; cursor: pointer; }
 .scenario-card span { font: 8px var(--mono); letter-spacing: .1em; color: var(--dim); }
