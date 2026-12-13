@@ -154,10 +154,10 @@ function renderGate(reason = "") {
       <div class="gate-card">
         <div class="gate-brand">
           <span class="gate-mark">CMC</span>
-          <span class="gate-brand-copy"><strong>INTELLIGENCE</strong><small>EXECUTIVE SEARCH</small></span>
+          <span class="gate-brand-copy"><strong>情报</strong><small>高管搜寻</small></span>
         </div>
-        <span class="gate-kicker">ENCRYPTED WORKSPACE · AUTHORISED ACCESS</span>
-        <h1>CMC VP Search Intelligence</h1>
+        <span class="gate-kicker">加密工作台 · 授权访问</span>
+        <h1>CMC VP 搜寻情报</h1>
         <p class="gate-lead">这是一个受密钥保护的静态工作台。服务器只保存加密后的数据；输入访问密钥后，浏览器会在本地解密并打开目标公司地图、候选人情报与证据中心。</p>
         <form id="unlockForm" autocomplete="off">
           <label class="gate-label" for="unlockKey">访问密钥</label>
@@ -170,14 +170,14 @@ function renderGate(reason = "") {
           <p id="unlockStatus" class="gate-status${reason ? " error" : ""}" role="status">${reason ? reason : ""}</p>
         </form>
         <div class="gate-foot">
-          <div class="gate-tech"><span>AES-256-GCM</span><span>PBKDF2-SHA256</span><span>NO PLAINTEXT DATA</span></div>
-          <p>公开姓名与职位仍属于待核验的公开来源假设，不是已验证事实。未知不等于负面；系统不会自动外联或写入 ATS。</p>
+          <div class="gate-tech"><span>AES-256-GCM</span><span>PBKDF2-SHA256</span><span>无明文数据</span></div>
+          <p>公开姓名与职位仍属于待核验的公开来源假设，不是已验证事实。未知不等于负面；系统不会自动外联或写入招聘系统。</p>
         </div>
       </div>
       <div class="gate-aside" aria-hidden="true">
         <span>CMC / 2026</span>
-        <strong>Evidence first.<br>Access controlled.</strong>
-        <small>Antibody × Peptide<br>CMC VP mandate</small>
+        <strong>证据优先。<br>受控访问。</strong>
+        <small>抗体 × 多肽<br>CMC VP 任务</small>
       </div>
     </div>`;
   bindGate();
@@ -196,12 +196,12 @@ async function bootApp(data) {
   };
   document.body.classList.remove("share-locked");
   document.body.classList.add("share-unlocked");
-  appRoot.innerHTML = `<div class="boot"><div class="boot-mark">CMC</div><p>Opening decrypted workspace…</p></div>`;
+  appRoot.innerHTML = `<div class="boot"><div class="boot-mark">CMC</div><p>正在打开解密后的工作台…</p></div>`;
   try {
     await import("./app.js");
   } catch (error) {
     console.error(error);
-    appRoot.innerHTML = `<div class="gate-shell"><div class="gate-card"><span class="gate-kicker">BOOT ERROR</span><h1>工作台加载失败</h1><p class="gate-lead">数据已解密，但界面资源加载失败。请刷新页面；若问题持续，请联系项目负责人。</p></div></div>`;
+    appRoot.innerHTML = `<div class="gate-shell"><div class="gate-card"><span class="gate-kicker">启动失败</span><h1>工作台加载失败</h1><p class="gate-lead">数据已解密，但界面资源加载失败。请刷新页面；若问题持续，请联系项目负责人。</p></div></div>`;
   }
 }
 

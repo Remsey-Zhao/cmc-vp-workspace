@@ -1,6 +1,44 @@
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ESC[ch]);
 
+export function localizeTerms(value) {
+  return String(value ?? "")
+    .replace(/\bADC\s*\/\s*PDC\b/gi, "抗体偶联/多肽偶联")
+    .replace(/\bADC\b/g, "抗体偶联")
+    .replace(/\bPDC\b/g, "多肽偶联")
+    .replace(/\bCDMO\b/gi, "合同研发生产")
+    .replace(/\bSPPS\b/g, "固相多肽合成")
+    .replace(/\bGLP-1\b/g, "胰高血糖素样肽-1")
+    .replace(/\blinker\b/gi, "连接子")
+    .replace(/\bPAI\b/g, "批准前检查")
+    .replace(/\bBLA\b/g, "生物制品许可申请")
+    .replace(/\bIND\b/g, "临床试验申请")
+    .replace(/\bGMP\b/g, "生产质量管理规范")
+    .replace(/\bMSAT\b/g, "制造科学")
+    .replace(/\bUSP\b/g, "上游工艺")
+    .replace(/\bDSP\b/g, "下游纯化")
+    .replace(/\bDS\b/g, "原液")
+    .replace(/\bDP\b/g, "制剂")
+    .replace(/\bAPI\b/g, "原料药")
+    .replace(/\bSVP\b/g, "高级副总裁")
+    .replace(/\bVP\b/g, "副总裁")
+    .replace(/\bCTO\b/g, "首席技术官")
+    .replace(/\bCEO\b/g, "首席执行官")
+    .replace(/\bCOO\b/g, "首席运营官")
+    .replace(/\bP&L\b/g, "盈亏")
+    .replace(/\bBD\b/g, "商务拓展")
+    .replace(/\bQA\b/g, "质量保证")
+    .replace(/\bQC\b/g, "质量控制")
+    .replace(/\bManufacturing\b/gi, "制造")
+    .replace(/\bscope\b/gi, "职责范围")
+    .replace(/\breadiness\b/gi, "准备度")
+    .replace(/\bgap\b/gi, "缺口")
+    .replace(/\bmRNA\b/gi, "信使核糖核酸")
+    .replace(/\bsiRNA\b/gi, "小干扰核糖核酸")
+    .replace(/\bBiologics\b/gi, "生物药")
+    .replace(/\bBiotech\b/gi, "生物科技");
+}
+
 export function initials(name = "") {
   const parts = String(name).trim().split(/\s+/);
   if (parts.length > 1) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -35,16 +73,16 @@ export function dot(tone = "gray") {
 
 export function dataBadge(dataClass, compact = false) {
   const map = {
-    public_hypothesis: ["PUBLIC", "amber", "公开来源假设，未核验"],
-    synthetic: ["SYNTHETIC", "violet", "模拟数据，仅用于演示"],
-    user_entered: ["USER", "blue", "用户录入"],
-    demo_assumption: ["DEMO", "gray", "演示假设"],
-    ai_draft: ["AI DRAFT", "teal", "AI 草稿，需人工复核"],
-    inference: ["INFERENCE", "amber", "分析推断"],
-    hypothesis: ["HYPOTHESIS", "amber", "未验证假设，不能当作事实"],
-    fact: ["FACT", "green", "公开事实，仍需复核"],
-    prediction: ["PREDICTION", "violet", "预测，有假设与不确定性"],
-    signal: ["SIGNAL", "teal", "可观察信号"],
+    public_hypothesis: ["公开假设", "amber", "公开来源假设，未核验"],
+    synthetic: ["模拟数据", "violet", "模拟数据，仅用于演示"],
+    user_entered: ["用户录入", "blue", "用户录入"],
+    demo_assumption: ["演示假设", "gray", "演示假设"],
+    ai_draft: ["智能草稿", "teal", "智能草稿，需人工复核"],
+    inference: ["分析推断", "amber", "分析推断"],
+    hypothesis: ["未验证假设", "amber", "未验证假设，不能当作事实"],
+    fact: ["公开事实", "green", "公开事实，仍需复核"],
+    prediction: ["预测", "violet", "预测，有假设与不确定性"],
+    signal: ["信号", "teal", "可观察信号"],
   };
   const [label, tone, title] = map[dataClass] || [String(dataClass || "UNKNOWN").toUpperCase(), "gray", "未知数据类别"];
   return `<span class="badge tone-${tone} data-badge" title="${esc(title)}">${compact ? label.slice(0, 4) : label}</span>`;
@@ -54,8 +92,8 @@ export function typeBadge(type) {
   const map = {
     antibody: ["抗体/生物药", "teal"],
     multi: ["多平台药企", "blue"],
-    adc: ["ADC/新锐", "orange"],
-    cdmo: ["CDMO/多肽源", "violet"],
+    adc: ["抗体偶联/新锐", "orange"],
+    cdmo: ["合同研发生产/多肽源", "violet"],
     global: ["全球药企", "steel"],
     peptide: ["多肽", "amber"],
   };

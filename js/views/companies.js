@@ -1,6 +1,6 @@
 import { getData, update, audit, canEdit, getUI } from "../store.js";
 import { navigate, routeHref } from "../router.js";
-import { esc, dataBadge, typeBadge, badge, panel, toast, emptyState, openModal, closeModal, download, icon } from "../ui.js";
+import { esc, dataBadge, typeBadge, badge, panel, toast, emptyState, openModal, closeModal, download, icon, localizeTerms } from "../ui.js";
 import {
   agentExamples,
   buildCompanyAgentBrief,
@@ -10,12 +10,12 @@ import {
 } from "../company-agent.js";
 
 const TYPE_OPTIONS = [
-  ["", "All types"],
-  ["antibody", "Antibody / Biologics"],
-  ["multi", "Multi-platform"],
-  ["adc", "ADC / XDC"],
-  ["cdmo", "CDMO / Peptide"],
-  ["global", "Global Pharma"],
+  ["", "全部类型"],
+  ["antibody", "抗体 / 生物药"],
+  ["multi", "多平台药企"],
+  ["adc", "抗体偶联 / 新型偶联"],
+  ["cdmo", "合同研发生产 / 多肽"],
+  ["global", "全球药企"],
 ];
 
 export function renderCompanies(root) {
@@ -27,7 +27,7 @@ export function renderCompanies(root) {
   root.innerHTML = `
     <div class="page-head">
       <div>
-        <span class="eyebrow">TARGET COMPANY MAP · ${data.companies.length} COMPANIES</span>
+        <span class="eyebrow">目标公司地图 · ${data.companies.length} 家公司</span>
         <h1>全球 CMC 人才来源公司地图</h1>
         <p class="page-sub">按“能力供给”而不是市值筛选。公司拥有某项技术，不代表员工个人具备该能力；所有能力评分为分析师假设。</p>
       </div>
@@ -39,7 +39,7 @@ export function renderCompanies(root) {
 
     <div class="filter-bar agent-filter-bar">
       <form class="field grow agent-search-field" id="companyAgentForm" role="search">
-        <span>Search agent</span>
+        <span>智能体搜索</span>
         <div class="agent-input-row">
           <span class="agent-search-icon" aria-hidden="true">${icon("search", 14)}</span>
           <input
@@ -49,34 +49,34 @@ export function renderCompanies(root) {
             type="search"
             autocomplete="off"
             spellcheck="false"
-            placeholder="找中国、多肽供给不低于80的公司；或比较两家公司"
+            placeholder="例如：找中国、多肽供给不低于80的公司；或比较两家公司"
             aria-label="CMC 搜寻智能体输入"
           >
           <button class="btn primary small agent-submit" type="submit">分析</button>
         </div>
       </form>
-      <label class="field"><span>Type</span><select class="select" data-filter="type">${TYPE_OPTIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
-      <label class="field"><span>Region</span><select class="select" data-filter="region"><option value="">All regions</option>${regions.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
-      <label class="field"><span>Platform</span><select class="select" data-filter="platform"><option value="">All platforms</option><option value="peptide">Peptide</option><option value="adc">ADC</option><option value="antibody">Antibody</option><option value="pdc">PDC</option></select></label>
-      <label class="field"><span>Data class</span><select class="select" data-filter="dataClass"><option value="">All data</option><option value="public_hypothesis">Public hypothesis</option><option value="synthetic">Synthetic</option><option value="user_entered">User input</option></select></label>
-      <label class="field"><span>Sort</span><select class="select" data-filter="sort"><option value="priority">Priority</option><option value="relevance">Agent relevance</option><option value="candidates">Candidates</option><option value="name">Name</option><option value="peptide">Peptide supply</option><option value="global">Global supply</option></select></label>
+      <label class="field"><span>公司类型</span><select class="select" data-filter="type">${TYPE_OPTIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
+      <label class="field"><span>地区</span><select class="select" data-filter="region"><option value="">全部地区</option>${regions.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
+      <label class="field"><span>平台</span><select class="select" data-filter="platform"><option value="">全部平台</option><option value="peptide">多肽</option><option value="adc">抗体偶联</option><option value="antibody">抗体</option><option value="pdc">多肽偶联</option></select></label>
+      <label class="field"><span>数据类别</span><select class="select" data-filter="dataClass"><option value="">全部数据</option><option value="public_hypothesis">公开假设</option><option value="synthetic">模拟数据</option><option value="user_entered">用户录入</option></select></label>
+      <label class="field"><span>排序</span><select class="select" data-filter="sort"><option value="priority">优先顺序</option><option value="relevance">智能体相关度</option><option value="candidates">候选人数</option><option value="name">名称</option><option value="peptide">多肽供给</option><option value="global">全球供给</option></select></label>
       <span class="filter-count" id="companyCount"></span>
       <div class="agent-prompts" id="companyAgentPrompts">
-        <span class="filter-label">TRY</span>
+        <span class="filter-label">试试</span>
         ${examples.map((example) => `<button class="filter-chip" type="button" data-agent-prompt="${esc(example)}">${esc(example)}</button>`).join("")}
-        <span class="agent-local-note">LOCAL · ENTER 运行 · 可与筛选叠加</span>
+        <span class="agent-local-note">本地推理 · 回车运行 · 可与筛选叠加</span>
       </div>
     </div>
 
-    <div id="companyAgentStale" class="agent-stale-note hidden" role="status">查询已修改；按 Enter 重新运行智能体。</div>
+    <div id="companyAgentStale" class="agent-stale-note hidden" role="status">查询已修改；按回车重新运行智能体。</div>
     <section id="companyAgentAnswer" class="panel agent-brief hidden" aria-live="polite" aria-atomic="false"></section>
 
     <div class="company-grid" id="companyGrid"></div>
     <div id="companyEmpty" class="hidden"></div>
 
     <div class="grid grid-2" style="margin-top:14px">
-      ${panel("How to read this map", `<div class="notice"><strong>三层搜索宇宙</strong><br>Tier 1 种子 20 家 → Tier 2 扩展 20–40 家 → Tier 3 多肽/CDMO 能力源 10–15 家。<br><br>公司卡上的“Talent supply”是分析师假设，必须用组织图、候选人和证据验证；不是公司整体能力的自动下推。</div>`, { kicker: "METHOD" })}
-      ${panel("Data boundary", `<div class="split-line"><span>Public hypothesis</span><strong>${data.companies.filter((c) => c.dataClass === "public_hypothesis").length}</strong></div><div class="split-line"><span>Synthetic demo</span><strong>${data.companies.filter((c) => c.dataClass === "synthetic").length}</strong></div><div class="split-line"><span>User entered</span><strong>${data.companies.filter((c) => c.dataClass === "user_entered").length}</strong></div><div class="split-line"><span>Verified</span><strong>${data.companies.filter((c) => c.verification === "verified").length}</strong></div><div class="notice warn" style="margin-top:10px">公开信息只能证明“存在”，不能证明“本人负责”。模拟公司仅用于演示。</div>`, { kicker: "DATA CLASS" })}
+      ${panel("如何阅读这张地图", `<div class="notice"><strong>三层搜索宇宙</strong><br>第一层：种子 20 家 → 第二层：扩展 20–40 家 → 第三层：多肽/合同研发生产能力源 10–15 家。<br><br>公司卡上的“人才供给”是分析师假设，必须用组织图、候选人和证据验证；不是公司整体能力的自动下推。</div>`, { kicker: "方法" })}
+      ${panel("数据边界", `<div class="split-line"><span>公开假设</span><strong>${data.companies.filter((c) => c.dataClass === "public_hypothesis").length}</strong></div><div class="split-line"><span>模拟数据</span><strong>${data.companies.filter((c) => c.dataClass === "synthetic").length}</strong></div><div class="split-line"><span>用户录入</span><strong>${data.companies.filter((c) => c.dataClass === "user_entered").length}</strong></div><div class="split-line"><span>已验证</span><strong>${data.companies.filter((c) => c.verification === "verified").length}</strong></div><div class="notice warn" style="margin-top:10px">公开信息只能证明“存在”，不能证明“本人负责”。模拟公司仅用于演示。</div>`, { kicker: "数据类别" })}
     </div>
   `;
 
@@ -127,7 +127,7 @@ export function renderCompanies(root) {
 
   function paint() {
     const rows = filtered();
-    const countLabel = `${rows.length} / ${data.companies.length} companies${state.agent?.relaxed ? " · CLOSEST" : ""}`;
+    const countLabel = `${rows.length} / ${data.companies.length} 家公司${state.agent?.relaxed ? " · 近似结果" : ""}`;
     count.textContent = countLabel;
     empty.classList.toggle("hidden", rows.length > 0);
     empty.innerHTML = rows.length ? "" : emptyState(
@@ -139,11 +139,11 @@ export function renderCompanies(root) {
     grid.innerHTML = rows.map((c) => {
       const people = data.candidates.filter((x) => x.companyId === c.id).length;
       return `<article class="company-card" data-company-id="${c.id}">
-        <div class="company-card-head"><div><h3>${esc(c.name)}</h3><div class="company-sub">${esc(c.nameEn || "")} · ${esc(c.hq)}</div></div><span class="company-mark">${esc(c.name.slice(0, 2))}</span></div>
-        <div class="card-badges">${typeBadge(c.primaryType)}${c.synthetic ? badge("SYNTHETIC", "violet") : ""}${c.platforms?.peptide ? badge("PEPTIDE", "amber") : ""}${c.platforms?.adc ? badge("ADC", "orange") : ""}</div>
-        <p class="card-summary">${esc(c.summary)}</p>
-        <div class="card-bars">${["antibody", "peptide", "commercial"].map((k) => `<div><span>${k}</span><i><b style="width:${c.talentSupply[k]}%"></b></i><em>${c.talentSupply[k]}</em></div>`).join("")}</div>
-        <div class="card-meta"><span>${people} candidates · ${c.signals?.length || 0} signals</span><span>${dataBadge(c.dataClass, true)}</span></div>
+        <div class="company-card-head"><div><h3>${esc(c.name)}</h3><div class="company-sub">${esc(c.hq)}</div></div><span class="company-mark">${esc(c.name.slice(0, 2))}</span></div>
+        <div class="card-badges">${typeBadge(c.primaryType)}${c.synthetic ? badge("模拟数据", "violet") : ""}${c.platforms?.peptide ? badge("多肽", "amber") : ""}${c.platforms?.adc ? badge("抗体偶联", "orange") : ""}</div>
+        <p class="card-summary">${esc(localizeTerms(c.summary))}</p>
+        <div class="card-bars">${[["antibody", "抗体"], ["peptide", "多肽"], ["commercial", "商业化"]].map(([k, label]) => `<div><span>${label}</span><i><b style="width:${c.talentSupply[k]}%"></b></i><em>${c.talentSupply[k]}</em></div>`).join("")}</div>
+        <div class="card-meta"><span>${people} 位候选人 · ${c.signals?.length || 0} 个信号</span><span>${dataBadge(c.dataClass, true)}</span></div>
       </article>`;
     }).join("");
   }
@@ -168,15 +168,15 @@ export function renderCompanies(root) {
       </article>`).join("");
     const matches = brief.matches.length ? `
       <div class="agent-matches">
-        <div class="agent-matches-head"><span>AGENT SHORTLIST</span><span>按当前排序展示前 ${brief.matches.length} 家</span></div>
+        <div class="agent-matches-head"><span>智能体候选清单</span><span>按当前排序展示前 ${brief.matches.length} 家</span></div>
         ${brief.matches.map((match) => `<div class="agent-match">
           <div class="agent-match-name">
             <a href="${routeHref("companyIntel", match.id)}">${esc(match.name)}</a>
-            <small>${esc(match.nameEn || match.hq)} · ${esc(match.region)}</small>
+            <small>${esc(match.hq)} · ${esc(match.region)}</small>
             ${match.reasons.length ? `<span class="agent-reasons">${match.reasons.map((reason) => `<em>${esc(reason)}</em>`).join("")}</span>` : ""}
           </div>
-          <div class="agent-match-number"><strong>${Number(match.fit).toFixed(1)}</strong><span>agent fit</span></div>
-          <div class="agent-match-number"><strong>${match.candidates}</strong><span>candidates</span></div>
+          <div class="agent-match-number"><strong>${Number(match.fit).toFixed(1)}</strong><span>适配分</span></div>
+          <div class="agent-match-number"><strong>${match.candidates}</strong><span>候选人</span></div>
           <div class="agent-match-bar"><i style="width:${Math.max(2, Math.min(100, Number(match.fit) || 0))}%"></i></div>
           <div class="agent-match-tags">${typeBadge(match.primaryType)}${dataBadge(match.dataClass, true)}</div>
         </div>`).join("")}
@@ -185,11 +185,11 @@ export function renderCompanies(root) {
     return `
       <div class="panel-head">
         <div>
-          <span class="eyebrow">${esc(brief.modeLabel)} BRIEF · LOCAL ANALYSIS</span>
+          <span class="eyebrow">${esc(brief.modeLabel)}简报 · 本地分析</span>
           <h3>搜寻分析简报</h3>
         </div>
         <div class="panel-actions">
-          <span class="agent-conf-inline" title="意图解析置信度，不是数据置信度"><b>${confidence}%</b> INTENT</span>
+          <span class="agent-conf-inline" title="意图解析置信度，不是数据置信度"><b>${confidence}%</b> 意图</span>
           <button class="btn small" type="button" data-agent-clear>清除条件</button>
           <button class="btn small" type="button" data-agent-reset>重置筛选</button>
         </div>
@@ -387,9 +387,16 @@ export function renderCompanies(root) {
   });
 
   root.querySelector("[data-export-companies]")?.addEventListener("click", () => {
-    const rows = [["ID", "Company", "Type", "HQ", "Region", "Stage", "Peptide", "ADC", "Candidates", "Data class"]];
-    for (const c of filtered()) rows.push([c.id, c.name, c.primaryType, c.hq, c.region, c.stage, c.platforms.peptide ? "Y" : "N", c.platforms.adc ? "Y" : "N", data.candidates.filter((x) => x.companyId === c.id).length, c.dataClass]);
-    download("cmc-company-map.csv", rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n"), "text/csv;charset=utf-8");
+    const rows = [["编号", "公司", "类型", "总部", "地区", "阶段", "多肽", "抗体偶联", "候选人数", "数据类别"]];
+    const typeLabel = (value) => TYPE_OPTIONS.find(([key]) => key === value)?.[1] || value;
+    const stageText = (value) => String(value || "")
+      .replace(/Phase\s*III/gi, "III 期")
+      .replace(/Phase\s*II/gi, "II 期")
+      .replace(/Commercialization/gi, "商业化")
+      .replace(/Clinical/gi, "临床");
+    const classLabel = (value) => ({ public_hypothesis: "公开假设", synthetic: "模拟数据", user_entered: "用户录入" }[value] || value);
+    for (const c of filtered()) rows.push([c.id, c.name, typeLabel(c.primaryType), c.hq, c.region, stageText(c.stage), c.platforms.peptide ? "是" : "否", c.platforms.adc ? "是" : "否", data.candidates.filter((x) => x.companyId === c.id).length, classLabel(c.dataClass)]);
+    download("cmc-公司地图.csv", rows.map((r) => r.map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")).join("\n"), "text/csv;charset=utf-8");
   });
 
   root.querySelector("[data-add-company]")?.addEventListener("click", () => {
@@ -397,14 +404,14 @@ export function renderCompanies(root) {
     openModal({
       title: "新增目标公司",
       body: `<div class="form-grid">
-        <label class="field"><span>公司名称 *</span><input class="input" id="newCoName" placeholder="例如：Example Bio"></label>
+        <label class="field"><span>公司名称 *</span><input class="input" id="newCoName" placeholder="例如：示例生物"></label>
         <label class="field"><span>英文名</span><input class="input" id="newCoEn"></label>
         <label class="field"><span>类型</span><select class="select" id="newCoType">${TYPE_OPTIONS.slice(1).map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
         <label class="field"><span>总部</span><input class="input" id="newCoHq" placeholder="城市 / 国家"></label>
         <label class="field"><span>地区</span><input class="input" id="newCoRegion" value="中国"></label>
-        <label class="field"><span>阶段</span><input class="input" id="newCoStage" value="Clinical"></label>
+        <label class="field"><span>阶段</span><input class="input" id="newCoStage" value="临床"></label>
         <label class="field" style="grid-column:1/-1"><span>摘要</span><textarea class="textarea" id="newCoSummary" placeholder="为什么在目标名单？"></textarea></label>
-      </div><div class="notice" style="margin-top:10px">新增记录标记为 USER INPUT；能力评分默认为 3，需后续补证据。</div>`,
+      </div><div class="notice" style="margin-top:10px">新增记录标记为“用户录入”；能力评分默认为 3，需后续补证据。</div>`,
       actions: `<button class="btn ghost" data-action="modal-close">取消</button><button class="btn primary" id="createCompany">创建公司</button>`,
       onMount(modal) {
         modal.querySelector("#createCompany").addEventListener("click", () => {

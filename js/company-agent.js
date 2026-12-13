@@ -26,8 +26,8 @@ export const AGENT_METRIC_LABELS = {
 
 export const AGENT_TYPE_LABELS = {
   antibody: "抗体/生物药",
-  adc: "ADC/XDC",
-  cdmo: "CDMO/多肽源",
+  adc: "抗体偶联/新型偶联",
+  cdmo: "合同研发生产/多肽源",
   global: "全球药企",
   multi: "多平台药企",
   peptide: "多肽",
@@ -36,15 +36,15 @@ export const AGENT_TYPE_LABELS = {
 export const AGENT_PLATFORM_LABELS = {
   antibody: "抗体",
   peptide: "多肽",
-  adc: "ADC",
-  pdc: "PDC",
+  adc: "抗体偶联",
+  pdc: "多肽偶联",
 };
 
 export const AGENT_MODE_LABELS = {
-  find: "FIND",
-  compare: "COMPARE",
-  profile: "PROFILE",
-  analysis: "ANALYZE",
+  find: "筛选",
+  compare: "对比",
+  profile: "画像",
+  analysis: "分析",
 };
 
 const SUPPLY_KEYS = ["antibody", "peptide", "commercial", "global", "executive", "mobility"];
@@ -146,10 +146,62 @@ const PAIN_LABELS = {
 };
 
 const CMC_LABELS = {
-  usp: "USP", dsp: "DSP", analytical: "Analytical", formulation: "Formulation",
-  process: "Process", scaleup: "Scale-up", techtransfer: "Tech transfer",
-  gmp: "GMP", commercial: "Commercial", peptide: "Peptide", adc: "ADC", regcmc: "Reg CMC",
+  usp: "上游工艺", dsp: "下游纯化", analytical: "分析开发", formulation: "制剂开发",
+  process: "工艺开发", scaleup: "放大", techtransfer: "技术转移",
+  gmp: "生产质量管理规范", commercial: "商业化生产", peptide: "多肽", adc: "抗体偶联", regcmc: "注册 CMC",
 };
+
+const DATA_CLASS_LABELS = {
+  public_hypothesis: "公开假设",
+  synthetic: "模拟数据",
+  user_entered: "用户录入",
+};
+
+const VERIFICATION_LABELS = {
+  verified: "已验证",
+  partial: "部分核验",
+  unverified: "未核实",
+  user_entered: "用户录入",
+  synthetic: "模拟数据",
+};
+
+const STAGE_LABELS = {
+  "Commercialization": "商业化",
+  "Clinical": "临床",
+  "Phase III": "III 期",
+  "Phase II": "II 期",
+};
+
+function dataClassLabel(value) {
+  return DATA_CLASS_LABELS[value] || value || "—";
+}
+
+function verificationLabel(value) {
+  return VERIFICATION_LABELS[value] || value || "未核实";
+}
+
+function datasetLabel(value) {
+  return String(value || "")
+    .replace(/-demo-v(\d+)/gi, " 演示版 v$1")
+    .replace(/-demo/gi, " 演示版");
+}
+
+function stageLabel(value) {
+  return STAGE_LABELS[value] || String(value || "—")
+    .replace(/Phase\s*III/gi, "III 期")
+    .replace(/Phase\s*II/gi, "II 期")
+    .replace(/Commercialization/gi, "商业化")
+    .replace(/Clinical/gi, "临床")
+    .replace(/BLA\s*preparation/gi, "生物制品许可申请准备");
+}
+
+function roleLabel(value) {
+  if (!value) return "CMC 副总裁 / CMC 负责人";
+  return String(value)
+    .replace(/CMC VP\s*\/\s*Head of CMC/gi, "CMC 副总裁 / CMC 负责人")
+    .replace(/Head of CMC/gi, "CMC 负责人")
+    .replace(/CMC VP/gi, "CMC 副总裁");
+}
 
 const FOLLOW_UP_RE = /^(?:那|那么|这些|这两家|这两个|两家|两者|这家|那家|其中|他们|它们|上面|刚才|再看|继续|进一步|只看|还有|另外)|这些公司|这两家|这两个|这两家公司|这家公司|那家公司|当前结果|当前筛选|上一轮|结果里|其中/;
 
@@ -521,12 +573,12 @@ export function parseCompanyQuery(rawQuery, data, options = {}) {
   if (parsed.cities.length) understood.push(["城市", parsed.cities.join(" / ")]);
   if (parsed.cityGroups.length) understood.push(["城市群", parsed.cityGroups.join(" / ")]);
   if (parsed.platforms.length) understood.push(["平台", parsed.platforms.map((platform) => AGENT_PLATFORM_LABELS[platform] || platform).join(parsed.platformAny ? " 或 " : " + ")]);
-  if (parsed.dataClasses.length) understood.push(["数据", parsed.dataClasses.map((item) => item === "public_hypothesis" ? "公开假设" : item === "synthetic" ? "模拟" : item).join(" / ")]);
+  if (parsed.dataClasses.length) understood.push(["数据", parsed.dataClasses.map((item) => dataClassLabel(item)).join(" / ")]);
   if (parsed.excludeSynthetic) understood.push(["数据", "排除模拟"]);
   if (parsed.verification === "verified") understood.push(["核验", "已验证"]);
   if (parsed.verification === "unverified") understood.push(["核验", "未核实"]);
-  if (parsed.stage) understood.push(["阶段", parsed.stage]);
-  if (parsed.stageGroup) understood.push(["阶段", parsed.stageGroup === "late" ? "后期/BLA" : "早期"]);
+  if (parsed.stage) understood.push(["阶段", stageLabel(parsed.stage)]);
+  if (parsed.stageGroup) understood.push(["阶段", parsed.stageGroup === "late" ? "后期/生物制品许可申请" : "早期"]);
   for (const metric of parsed.metrics) {
     const label = AGENT_METRIC_LABELS[metric.key] || metric.label;
     let value = label;
@@ -606,7 +658,7 @@ export function evaluateCompany(company, parsed, data) {
     check(ok, `平台：${parsed.platforms.map((platform) => AGENT_PLATFORM_LABELS[platform] || platform).join(parsed.platformAny ? " 或 " : " + ")}`);
   }
   if (parsed.dataClasses.length) {
-    check(parsed.dataClasses.some((dataClass) => dataClassMatches(company, dataClass)), `数据：${parsed.dataClasses.join("/")}`);
+    check(parsed.dataClasses.some((dataClass) => dataClassMatches(company, dataClass)), `数据：${parsed.dataClasses.map((item) => dataClassLabel(item)).join("/")}`);
   }
   if (parsed.excludeSynthetic) {
     check(!company.synthetic && serial(company.dataClass) !== "synthetic", "排除模拟公司");
@@ -618,7 +670,7 @@ export function evaluateCompany(company, parsed, data) {
     check(serial(company.verification) !== "verified", "核验：未核实");
   }
   if (parsed.stage) {
-    check(stageMatches(company, parsed.stage), `阶段：${parsed.stage}`);
+    check(stageMatches(company, parsed.stage), `阶段：${stageLabel(parsed.stage)}`);
   }
   if (parsed.stageGroup === "late") {
     check(/phase\s*iii|commercial/i.test(company.stage || ""), "阶段：后期/BLA");
@@ -726,9 +778,9 @@ function priorityReason(company, data) {
   const supply = company.talentSupply || {};
   const stats = companyStats(company, data);
   if ((supply.antibody || 0) >= 75 && (supply.peptide || 0) >= 75) return "双平台供给是最强抓手";
-  if ((supply.global || 0) >= 85) return "全球/申报供给强，适合 BLA/PAI 场景";
+  if ((supply.global || 0) >= 85) return "全球/申报供给强，适合生物制品许可申请/批准前检查场景";
   if (stats.candidates > 0) return "已有候选人可进入验证";
-  return "暂无候选人，先做组织 mapping 而不是直接外联";
+  return "暂无候选人，先做组织梳理而不是直接外联";
 }
 
 function buildComparison(rows, data) {
@@ -753,7 +805,7 @@ function buildComparison(rows, data) {
       numericRow("证据", (company) => companyStats(company, data).evidence),
       textRow("类型", (company) => AGENT_TYPE_LABELS[company.primaryType] || company.primaryType),
       textRow("总部 / 地区", (company) => `${company.hq || "—"} · ${company.region || "—"}`),
-      textRow("数据类别", (company) => company.dataClass === "synthetic" ? "SYNTHETIC" : company.dataClass === "user_entered" ? "USER" : "PUBLIC"),
+      textRow("数据类别", (company) => dataClassLabel(company.dataClass)),
     ],
   };
 }
@@ -791,7 +843,7 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
   if (manual.type) manualLabels.push(`类型 ${AGENT_TYPE_LABELS[manual.type] || manual.type}`);
   if (manual.region) manualLabels.push(`地区 ${manual.region}`);
   if (manual.platform) manualLabels.push(`平台 ${AGENT_PLATFORM_LABELS[manual.platform] || manual.platform}`);
-  if (manual.dataClass) manualLabels.push(`数据 ${manual.dataClass === "public_hypothesis" ? "公开假设" : manual.dataClass === "synthetic" ? "模拟" : manual.dataClass}`);
+  if (manual.dataClass) manualLabels.push(`数据 ${dataClassLabel(manual.dataClass)}`);
   const manualActive = manualLabels.length > 0;
 
   const scopeParts = [];
@@ -799,7 +851,7 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
   if (manualActive) scopeParts.push(`叠加手动筛选：${manualLabels.join("、")}`);
   if (parsed.limit && strictCount > rows.length) scopeParts.push(`符合 ${strictCount} 家，展示前 ${rows.length} 家`);
   if (relaxed) scopeParts.push("未完全匹配，按接近度展示");
-  if (data.meta?.version) scopeParts.push(`数据集 ${data.meta.version}`);
+  if (data.meta?.version) scopeParts.push(`数据集 ${datasetLabel(data.meta.version)}`);
   const scopeNote = scopeParts.join(" · ");
 
   const project = data.project || {};
@@ -807,17 +859,17 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
   const capabilities = data.capabilities || [];
   const gapFunctions = capabilities.filter((item) => item.build || /待补/.test(String(item.owner || "")));
   const pains = Object.entries(client.painChecklist || {}).filter(([, level]) => level === "high").map(([key]) => PAIN_LABELS[key] || key);
-  const mandateLogic = `当前 mandate：${project.roleTitle || "CMC VP"}（${project.name || "CMC VP"}）；客户阶段：${client.stage || "演示假设"}；CMC 团队 ${client.cmcTeam || "—"} 人，${gapFunctions.length}/${capabilities.length} 个职能待补/新建。代理适配分权重：抗体 28%、多肽 24%、全球 16%、商业化 14%、高管 5%、人才覆盖 8%、证据 5%。这是公司级排序指标，不是候选人匹配分。`;
+  const mandateLogic = `当前任务：${roleLabel(project.roleTitle)}（抗体 × 多肽）；客户阶段：${stageLabel(client.stage)}；CMC 团队 ${client.cmcTeam || "—"} 人，${gapFunctions.length}/${capabilities.length} 个职能待补/新建。代理适配分权重：抗体 28%、多肽 24%、全球 16%、商业化 14%、高管 5%、人才覆盖 8%、证据 5%。这是公司级排序指标，不是候选人匹配分。`;
 
   const understood = parsed.understood.map(([key, value]) => ({ key, value }));
   const confidence = parsed.confidence;
   const caveats = [
     "人才供给分数是分析师假设，不是个人能力或市场事实；不能从公司能力直接下推到员工个人。",
     "客户画像为演示假设；公开信息只能证明“存在”，不能证明“本人负责”。",
-    "本智能体为本地确定性规则引擎，不调用外部模型/API，也不会引入数据集之外的信息。",
+    "本智能体为本地确定性规则引擎，不调用外部模型或接口，也不会引入数据集之外的信息。",
   ];
   if (synthetic.length) caveats.push(`结果含 ${synthetic.length} 家模拟公司，只能用于演示，不能进入真实客户交付。`);
-  if (verified.length === 0 && stats.length) caveats.push(`当前结果中没有 verified 公司记录；所有结论都需要补证据。`);
+  if (verified.length === 0 && stats.length) caveats.push(`当前结果中没有已验证的公司记录；所有结论都需要补证据。`);
 
   if (!rows.length) {
     return {
@@ -867,16 +919,16 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
       body: `${company.name} 的代理适配分为 ${item.fit}。供给强项：${strong}；相对短板：${weak}。CMC 专长（分析师假设）：${cmcTop || "待补"}。`,
       bullets: [
         `平台：${Object.entries(company.platforms || {}).filter(([, enabled]) => enabled).map(([key]) => AGENT_PLATFORM_LABELS[key] || key).join(" / ") || "未标注"}`,
-        `总部/地区：${company.hq || "—"} · ${company.region || "—"}；阶段：${company.stage || "—"}`,
+        `总部/地区：${company.hq || "—"} · ${company.region || "—"}；阶段：${stageLabel(company.stage)}`,
         `组织可见度：${(company.orgFunctions || []).slice(0, 8).join("、") || "待补"}`,
       ],
     });
     sections.push({
-      title: "与当前 mandate 的匹配",
+      title: "与当前任务的匹配",
       body: mandateLogic,
       bullets: [
-        pains.length ? `客户 high 痛点：${pains.join("、")}。` : "客户痛点未标注；先不要假设优先级。",
-        `多肽供给 ${company.talentSupply?.peptide ?? "—"} / 全球供给 ${company.talentSupply?.global ?? "—"}：${(company.talentSupply?.peptide || 0) >= 75 ? "多肽是可讲故事的能力源" : "多肽需要外部补强"}；${(company.talentSupply?.global || 0) >= 75 ? "全球申报有支撑" : "全球申报是明显 gap"}。`,
+        pains.length ? `客户高优先级痛点：${pains.join("、")}。` : "客户痛点未标注；先不要假设优先级。",
+        `多肽供给 ${company.talentSupply?.peptide ?? "—"} / 全球供给 ${company.talentSupply?.global ?? "—"}：${(company.talentSupply?.peptide || 0) >= 75 ? "多肽是可讲故事的能力源" : "多肽需要外部补强"}；${(company.talentSupply?.global || 0) >= 75 ? "全球申报有支撑" : "全球申报是明显缺口"}。`,
       ],
     });
     sections.push({
@@ -884,7 +936,7 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
       body: `${item.candidates} 位已映射候选人、${item.evidence} 条证据、${company.signals?.length || 0} 个战略信号。`,
       bullets: linked.length
         ? linked.map((candidate) => `${candidate.name} · ${candidate.title}`)
-        : ["没有个人抓手；当前只能把该公司当作组织情报目标，不能直接生成候选人 longlist。"],
+        : ["没有个人抓手；当前只能把该公司当作组织情报目标，不能直接生成候选人长名单。"],
     });
   } else if (parsed.mode === "compare" && top.length >= 2) {
     const a = top[0];
@@ -907,7 +959,7 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
     });
     sections.push({
       title: "对客户的含义",
-      body: `若客户当前最痛的是 BLA/全球申报，优先看全球供给和商业化供给；若是多肽平台补强，优先看多肽供给与多肽 GMP；若是组织搭建，优先看高管供给、团队规模与跨部门领导证据。`,
+      body: `若客户当前最痛的是生物制品许可申请/全球申报，优先看全球供给和商业化供给；若是多肽平台补强，优先看多肽供给与多肽生产质量管理规范；若是组织搭建，优先看高管供给、团队规模与跨部门领导证据。`,
       bullets: [
         `全球供给：${a.name} ${a.talentSupply?.global ?? "—"} / ${b.name} ${b.talentSupply?.global ?? "—"}；商业化：${a.talentSupply?.commercial ?? "—"} / ${b.talentSupply?.commercial ?? "—"}。`,
         `多肽供给：${a.name} ${a.talentSupply?.peptide ?? "—"} / ${b.name} ${b.talentSupply?.peptide ?? "—"}。`,
@@ -918,8 +970,8 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
       title: "人才与证据",
       body: `两家合计 ${((sa?.candidates || 0) + (sb?.candidates || 0))} 位已映射候选人、${((sa?.evidence || 0) + (sb?.evidence || 0))} 条证据。`,
       bullets: [
-        `${a.name}：${a.verification || "unverified"} · ${a.dataClass === "synthetic" ? "模拟数据" : "公开来源假设"}。`,
-        `${b.name}：${b.verification || "unverified"} · ${b.dataClass === "synthetic" ? "模拟数据" : "公开来源假设"}。`,
+        `${a.name}：${verificationLabel(a.verification)} · ${dataClassLabel(a.dataClass)}。`,
+        `${b.name}：${verificationLabel(b.verification)} · ${dataClassLabel(b.dataClass)}。`,
       ],
     });
   } else {
@@ -940,15 +992,15 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
         ? `按 ${sortedMetricLabel} 从低到高排序，${formatList(topNames, 3)} 位于当前结果前列。低值不等于负面；需要区分“数据缺失”“能力短板”和“战略选择”，这类结果用于风险与缺口判断，不是推荐名单。`
         : parsed.mode === "analysis"
           ? `当前 ${rows.length} 家公司的组合：${typeText}；地区分布：${regionText}。第一优先仍是 ${formatList(topNames, 3)}。`
-          : `在 ${allCompanies.length} 家公司中匹配 ${rows.length} 家。按当前 mandate，${formatList(topNames, 3)}进入第一梯队。`,
+          : `在 ${allCompanies.length} 家公司中匹配 ${rows.length} 家。按当前任务，${formatList(topNames, 3)}进入第一梯队。`,
       bullets: topStats.map((item, index) => `${index + 1}. ${item.company.name}（适配 ${item.fit}）：抗体 ${item.company.talentSupply?.antibody ?? "—"} / 多肽 ${item.company.talentSupply?.peptide ?? "—"} / 全球 ${item.company.talentSupply?.global ?? "—"}；${item.candidates} 位候选人、${item.evidence} 条证据。${lowSort ? `当前 ${sortedMetricLabel} 为 ${metricValue(item.company, parsed.sortMetric, data)}。` : priorityReason(item.company, data) + "。"}`),
     });
     sections.push({
-      title: "供给结构与 mandate",
-      body: `样本中位供给：抗体 ${medians.antibody}、多肽 ${medians.peptide}、商业化 ${medians.commercial}、全球 ${medians.global}、高管 ${medians.executive}。${dimensionName(strongKey)}是最强项，${dimensionName(weakKey)}是共性短板。客户 high 痛点：${pains.length ? pains.join("、") : "未标注"}；${gapFunctions.length}/${capabilities.length} 个 CMC 职能待补/新建。`,
+      title: "供给结构与任务",
+      body: `样本中位供给：抗体 ${medians.antibody}、多肽 ${medians.peptide}、商业化 ${medians.commercial}、全球 ${medians.global}、高管 ${medians.executive}。${dimensionName(strongKey)}是最强项，${dimensionName(weakKey)}是共性短板。客户高优先级痛点：${pains.length ? pains.join("、") : "未标注"}；${gapFunctions.length}/${capabilities.length} 个 CMC 职能待补/新建。`,
       bullets: [
-        `若客户要 BLA/PAI readiness，全球供给与商业化供给应优先于单纯的抗体工艺分。`,
-        `若客户要补多肽平台，多肽供给 ≥ 75 且多肽 GMP/分析证据完整，比“公司整体大”更重要。`,
+        `若客户要准备生物制品许可申请/批准前检查，全球供给与商业化供给应优先于单纯的抗体工艺分。`,
+        `若客户要补多肽平台，多肽供给 ≥ 75 且多肽生产质量管理规范/分析证据完整，比“公司整体大”更重要。`,
         `当前结果中 ${publicRows.length} 家公开假设、${synthetic.length} 家模拟；模拟公司不能用于真实客户交付。`,
       ],
     });
@@ -956,17 +1008,17 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
       title: "人才可及性",
       body: `${withCandidates.length}/${rows.length} 家有已映射候选人，共 ${candidateTotal} 人；${withoutCandidates.length} 家只有组织情报、没有个人抓手。`,
       bullets: [
-        withCandidates.length ? `可先验证：${formatList(withCandidates.map((item) => `${item.company.name}（${item.candidates} 人）`), 4)}。` : "没有已映射候选人；先补个人抓手，不要直接生成 longlist。",
+        withCandidates.length ? `可先验证：${formatList(withCandidates.map((item) => `${item.company.name}（${item.candidates} 人）`), 4)}。` : "没有已映射候选人；先补个人抓手，不要直接生成长名单。",
         withoutCandidates.length ? `只做组织情报：${formatList(withoutCandidates.map((item) => item.company.name), 4)}。` : "所有结果都有人才抓手，可进入候选人验证。",
-        `公司级供给分数不能自动下推为个人能力；下一步必须落到 org chart、scope、汇报线和证据。`,
+        `公司级供给分数不能自动下推为个人能力；下一步必须落到组织图、职责范围、汇报线和证据。`,
       ],
     });
     sections.push({
       title: "证据与数据边界",
-      body: `${publicRows.length} 家 public hypothesis、${synthetic.length} 家 synthetic、${verified.length} 家 verified；共 ${evidenceTotal} 条证据。`,
+      body: `${publicRows.length} 家公开假设、${synthetic.length} 家模拟数据、${verified.length} 家已验证；共 ${evidenceTotal} 条证据。`,
       bullets: [
-        verified.length ? "已验证记录仍只能支持存在的判断，不能替代访谈和背调。" : "当前没有 verified 记录，所有排序都只能作为研究假设。",
-        `数据集：${data.meta?.version || "—"} · ${data.meta?.generatedAt || "—"}。`,
+        verified.length ? "已验证记录仍只能支持存在的判断，不能替代访谈和背调。" : "当前没有已验证记录，所有排序都只能作为研究假设。",
+        `数据集：${datasetLabel(data.meta?.version) || "—"} · ${data.meta?.generatedAt || "—"}。`,
         stats.length >= 5 && unique(stats.map((item) => `${item.company.talentSupply?.antibody}-${item.company.talentSupply?.peptide}-${item.company.talentSupply?.global}`)).length < stats.length / 2
           ? "多家公司的供给值相同/接近，说明数据存在模板化或并列；不能只按分数决策。"
           : "供给值存在并列时，以候选人覆盖、证据质量和组织可见度作为二级排序。",
@@ -984,7 +1036,7 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
     const sb = stats.find((item) => item.company.id === b.id);
     const winner = (sa?.fit || 0) >= (sb?.fit || 0) ? a : b;
     const gap = Math.abs((sa?.fit || 0) - (sb?.fit || 0));
-    headline = `${a.name} vs ${b.name}：按当前 mandate，${winner.name} 略优（适配 ${sa?.fit ?? "—"} / ${sb?.fit ?? "—"}${gap < 2 ? "，差距小于 2 分" : ""}）；结论仍需用候选人证据验证。`;
+    headline = `${a.name} 与 ${b.name} 对比：按当前任务，${winner.name} 略优（适配 ${sa?.fit ?? "—"} / ${sb?.fit ?? "—"}${gap < 2 ? "，差距小于 2 分" : ""}）；结论仍需用候选人证据验证。`;
   } else if (parsed.mode === "profile" && top.length === 1) {
     const company = top[0];
     const item = stats.find((entry) => entry.company.id === company.id);
@@ -1042,16 +1094,16 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
   const actions = lowSort
     ? [
       `先核查 ${formatList(topNames, 3)} 的低值原因：是证据缺失、能力短板，还是战略选择。`,
-      "把低值公司标成“待验证/不推荐”，不要直接进入客户 shortlist。",
-      withCandidates.length ? `先从前 3 家的候选人开始补证据；其余公司只做组织情报。` : "先补候选人 mapping，再做公司级判断。",
-      "把客户痛点与待补职能转成硬门槛，复算 Profile B / Profile A。",
+      "把低值公司标成“待验证/不推荐”，不要直接进入客户短名单。",
+      withCandidates.length ? `先从前 3 家的候选人开始补证据；其余公司只做组织情报。` : "先补候选人梳理，再做公司级判断。",
+      "把客户痛点与待补职能转成硬门槛，复算画像 B / 画像 A。",
     ].filter(Boolean)
     : [
-      top.length ? `先对 ${top[0].name} 做组织图：确认 USP / DSP / 分析 / 制剂 / MSAT / Reg CMC 的 owner、汇报线与团队规模。` : "",
-      withCandidates.length ? `先验证 ${formatList(withCandidates.slice(0, 3).map((item) => item.company.name), 3)} 的候选人，面试验证 scope、预算与 BLA/PAI 责任；不要一次把 ${withCandidates.length} 家全部加入 longlist。` : "",
+      top.length ? `先对 ${top[0].name} 做组织图：确认上游工艺 / 下游纯化 / 分析 / 制剂 / 制造科学 / 注册 CMC 的负责人、汇报线与团队规模。` : "",
+      withCandidates.length ? `先验证 ${formatList(withCandidates.slice(0, 3).map((item) => item.company.name), 3)} 的候选人，面试验证职责范围、预算与生物制品许可申请/批准前检查责任；不要一次把 ${withCandidates.length} 家全部加入长名单。` : "",
       withoutCandidates.length ? `对 ${formatList(withoutCandidates.map((item) => item.company.name), 3)} 只做组织情报，不直接外联。` : "",
-      top.length ? `对前 ${Math.min(3, top.length)} 家各补 2 条独立证据，再决定是否进入 client shortlist。` : "",
-      "把客户痛点与待补职能转成硬门槛，复算 Profile B / Profile A，而不是只看公司名气。",
+      top.length ? `对前 ${Math.min(3, top.length)} 家各补 2 条独立证据，再决定是否进入客户短名单。` : "",
+      "把客户痛点与待补职能转成硬门槛，复算画像 B / 画像 A，而不是只看公司名气。",
     ].filter(Boolean);
 
   return {
@@ -1064,7 +1116,7 @@ export function buildCompanyAgentBrief({ data, parsed, rows, strictCount, relaxe
     stats: [
       { label: "匹配公司", value: String(rows.length), sub: strictCount > rows.length ? `符合 ${strictCount}` : `共 ${allCompanies.length}` },
       { label: "有人才抓手", value: String(withCandidates.length), sub: `${candidateTotal} 位候选人` },
-      { label: "证据总量", value: String(evidenceTotal), sub: `${publicRows.length} 公开 / ${synthetic.length} 模拟` },
+      { label: "证据总量", value: String(evidenceTotal), sub: `${publicRows.length} 公开 / ${synthetic.length} 模拟数据` },
       { label: "平均适配", value: avgFit.toFixed(1), sub: "代理分 / 100" },
     ],
     sections,
@@ -1087,7 +1139,7 @@ export function agentExamples(data) {
   return [
     "找中国、多肽供给不低于80的公司",
     first && second ? `比较 ${first.name} 与 ${second.name}` : "比较两家公司的能力结构",
-    "ADC 平台且有多肽能力的公司",
+    "抗体偶联平台且有多肽能力的公司",
     "哪些公司有多肽供给但缺少候选人？",
     "分析当前筛选结果",
   ];
