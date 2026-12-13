@@ -134,6 +134,7 @@ function renderShell() {
         <div class="sidebar-foot">
           <div class="data-layer">
             <span class="data-layer-title">数据层</span>
+            <div><span class="legend-dot green"></span>公开事实 <strong>${data.candidates.filter((c) => c.dataClass === "fact").length}</strong></div>
             <div><span class="legend-dot amber"></span>公开假设 <strong>${dataQuality().publicHypotheses}</strong></div>
             <div><span class="legend-dot violet"></span>模拟数据 <strong>${dataQuality().synthetic}</strong></div>
             <div><span class="legend-dot gray"></span>用户录入 <strong>${dataQuality().userEntered}</strong></div>

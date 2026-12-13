@@ -44,7 +44,7 @@ export function renderTalent(root, route) {
       <label class="field"><span>Stage</span><select class="select" data-f="stage"><option value="">All stages</option>${["researching", "longlist", "contacted", "interview", "shortlist", "recommended", "offer", "onboard"].map((s) => `<option value="${s}" ${state.stage === s ? "selected" : ""}>${s}</option>`).join("")}</select></label>
       <label class="field"><span>Peptide</span><select class="select" data-f="peptide"><option value="">Any</option><option value="3" ${state.peptide === "3" ? "selected" : ""}>≥ 3 / 5</option><option value="4" ${state.peptide === "4" ? "selected" : ""}>≥ 4 / 5</option></select></label>
       <label class="field"><span>Antibody</span><select class="select" data-f="antibody"><option value="">Any</option><option value="3" ${state.antibody === "3" ? "selected" : ""}>≥ 3 / 5</option><option value="4" ${state.antibody === "4" ? "selected" : ""}>≥ 4 / 5</option></select></label>
-      <label class="field"><span>Data</span><select class="select" data-f="dataClass"><option value="">All data</option><option value="public_hypothesis" ${state.dataClass === "public_hypothesis" ? "selected" : ""}>Public hypothesis</option><option value="synthetic" ${state.dataClass === "synthetic" ? "selected" : ""}>Synthetic</option><option value="user_entered" ${state.dataClass === "user_entered" ? "selected" : ""}>User input</option></select></label>
+      <label class="field"><span>Data</span><select class="select" data-f="dataClass"><option value="">All data</option><option value="fact" ${state.dataClass === "fact" ? "selected" : ""}>Public fact</option><option value="public_hypothesis" ${state.dataClass === "public_hypothesis" ? "selected" : ""}>Public hypothesis</option><option value="synthetic" ${state.dataClass === "synthetic" ? "selected" : ""}>Synthetic</option><option value="user_entered" ${state.dataClass === "user_entered" ? "selected" : ""}>User input</option></select></label>
       <label class="field"><span>Sort</span><select class="select" data-f="sort"><option value="match" ${state.sort === "match" ? "selected" : ""}>Match</option><option value="name" ${state.sort === "name" ? "selected" : ""}>Name</option><option value="evidence" ${state.sort === "evidence" ? "selected" : ""}>Evidence</option><option value="stage" ${state.sort === "stage" ? "selected" : ""}>Stage</option></select></label>
       <span class="filter-count" id="talentCount"></span>
     </div>
@@ -54,6 +54,7 @@ export function renderTalent(root, route) {
       <button class="filter-chip" data-saved="A">A Pool 双平台</button>
       <button class="filter-chip" data-saved="B">B Pool 抗体强</button>
       <button class="filter-chip" data-saved="C">C Pool 多肽强</button>
+      <button class="filter-chip" data-saved="fact">真实候选人</button>
       <button class="filter-chip" data-saved="public">Public hypotheses</button>
       <button class="filter-chip" data-saved="synthetic">Synthetic demo</button>
       <button class="filter-chip" data-saved="clear">Clear</button>
@@ -148,6 +149,7 @@ export function renderTalent(root, route) {
     if (saved === "A") state.pool = "A";
     if (saved === "B") state.pool = "B";
     if (saved === "C") state.pool = "C";
+    if (saved === "fact") state.dataClass = "fact";
     if (saved === "public") state.dataClass = "public_hypothesis";
     if (saved === "synthetic") state.dataClass = "synthetic";
     root.querySelectorAll("[data-f]").forEach((el) => { el.value = state[el.dataset.f] || ""; });
