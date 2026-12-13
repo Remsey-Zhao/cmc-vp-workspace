@@ -743,7 +743,7 @@ table.data .name-cell small { display: block; color: var(--dim); font-size: 9px;
   .mobile-only { display: inline-grid; }
   .topbar { padding: 0 14px; gap: 10px; }
   .breadcrumb span, .breadcrumb i { display: none; }
-  .global-search-wrap { max-width: none; }
+  .global-search-wrap { max-width: none; min-width: 0; }
   .top-actions .api-status, .top-actions .demo-pill, .user-copy { display: none; }
   .view { padding: 18px 14px 60px; }
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
