@@ -3,12 +3,16 @@ import { parseHash, navigate, routeHref } from "./router.js";
 import { esc, icon, badge, dataBadge, stageBadge, poolBadge, confidence, progress, toast, closeModal, initials, gateBadge } from "./ui.js";
 import { renderOverview } from "./views/overview.js";
 import { renderClient } from "./views/client.js";
+import { renderClientReverse } from "./views/client-reverse.js";
+import { renderHypotheses } from "./views/hypotheses.js";
 import { renderPosition } from "./views/position.js";
 import { renderCompanies } from "./views/companies.js";
 import { renderCompany } from "./views/company.js";
+import { renderOrgMap } from "./views/org-map.js";
 import { renderTalent } from "./views/talent.js";
 import { renderCandidate } from "./views/candidate.js";
 import { renderAssessment } from "./views/assessment.js";
+import { renderFit } from "./views/fit.js";
 import { renderOutreach } from "./views/outreach.js";
 import { renderInterviews } from "./views/interviews.js";
 import { renderRecommendation } from "./views/recommendation.js";
@@ -21,17 +25,21 @@ const NAV = [
   { group: "COMMAND", items: [
     ["overview", "Executive Overview", "overview"],
     ["client", "Client Diagnosis", "diagnosis"],
+    ["clientReverse", "Client Reverse Intelligence", "scan"],
+    ["hypotheses", "Client Hypothesis Ranking", "layers"],
     ["position", "Position Intelligence", "target"],
   ]},
   { group: "MARKET", items: [
     ["companies", "Target Company Map", "building"],
     ["companyIntel", "Company Intelligence", "search"],
+    ["orgMap", "CMC Organization Mapping", "network"],
     ["market", "Market Intelligence", "globe"],
   ]},
   { group: "TALENT", items: [
     ["talent", "Talent Discovery", "user"],
     ["candidate", "Candidate Intelligence", "eye"],
     ["assessment", "Competency Assessment", "gauge"],
+    ["fit", "Client–Candidate Fit", "scale"],
   ]},
   { group: "PROCESS", items: [
     ["outreach", "Outreach & Communication", "send"],
@@ -48,13 +56,17 @@ const NAV = [
 const VIEWS = {
   overview: { title: "Executive Overview", render: renderOverview },
   client: { title: "Client Diagnosis", render: renderClient },
+  clientReverse: { title: "Client Reverse Intelligence", render: renderClientReverse },
+  hypotheses: { title: "Client Hypothesis Ranking", render: renderHypotheses },
   position: { title: "Position Intelligence", render: renderPosition },
   companies: { title: "Target Company Map", render: renderCompanies },
   company: { title: "Company Intelligence", render: renderCompany },
   companyIntel: { title: "Company Intelligence", render: renderCompany },
+  orgMap: { title: "CMC Organization Mapping", render: renderOrgMap },
   talent: { title: "Talent Discovery", render: renderTalent },
   candidate: { title: "Candidate Intelligence", render: renderCandidate },
   assessment: { title: "Competency Assessment", render: renderAssessment },
+  fit: { title: "Client–Candidate Fit", render: renderFit },
   outreach: { title: "Outreach & Communication", render: renderOutreach },
   interviews: { title: "Interview Management", render: renderInterviews },
   recommendation: { title: "Client Recommendation", render: renderRecommendation },
@@ -271,7 +283,7 @@ function renderContext(route) {
   const tasks = data.tasks.filter((t) => t.status !== "done").slice(0, 4);
   let body = "";
 
-  if (route.name === "candidate" || route.name === "assessment" || route.name === "outreach" || route.name === "interviews" || route.name === "recommendation") {
+  if (route.name === "candidate" || route.name === "assessment" || route.name === "fit" || route.name === "outreach" || route.name === "interviews" || route.name === "recommendation") {
     const profile = activeProfile();
     const result = profileAssessment(candidate, profile.id);
     const linked = getCompany(candidate.companyId);
@@ -301,7 +313,7 @@ function renderContext(route) {
       <div class="context-divider"></div>
       <div class="context-kicker">NEXT ACTION</div>
       <p class="context-copy">${esc(candidate.nextAction || "补充证据")}</p>`;
-  } else if (route.name === "company" || route.name === "companyIntel" || route.name === "companies") {
+  } else if (route.name === "company" || route.name === "companyIntel" || route.name === "companies" || route.name === "orgMap") {
     const people = data.candidates.filter((c) => c.companyId === company.id);
     body = `
       <div class="context-kicker">SELECTED COMPANY</div>
@@ -315,6 +327,21 @@ function renderContext(route) {
       <div class="mini-bars">${["antibody", "peptide", "commercial", "global", "executive"].map((k) => `<div><span>${k}</span><i><b style="width:${company.talentSupply[k]}%"></b></i><em>${company.talentSupply[k]}</em></div>`).join("")}</div>
       <div class="context-note"><strong>研究提示</strong><span>${esc(company.signal)}</span></div>
       ${people.length ? `<div class="context-kicker">LINKED TALENT</div>${people.slice(0, 4).map((p) => `<a class="context-person-row" href="${routeHref("candidate", p.id)}"><span>${esc(p.name)}</span><small>${esc(p.title)}</small></a>`).join("")}` : ""}`;
+  } else if (route.name === "clientReverse" || route.name === "hypotheses") {
+    const signals = data.clientReverse?.signals || [];
+    const unknowns = data.clientReverse?.unknowns || [];
+    const items = data.clientHypotheses?.items || [];
+    const validated = items.filter((h) => h.status === "validated").length;
+    const testing = items.filter((h) => h.status === "testing").length;
+    body = `
+      <div class="context-kicker">CLIENT INTELLIGENCE</div>
+      <div class="context-stat-row"><div><strong>${signals.length}</strong><span>Signals</span></div><div><strong>${unknowns.length}</strong><span>Unknowns</span></div><div><strong>${items.length}</strong><span>Hypotheses</span></div></div>
+      <div class="context-note"><strong>边界</strong><span>观察 → 推断 → 假设 → 验证。未知不是负面，公开信息不是事实。</span></div>
+      <div class="context-kv"><div><span>Testing</span><strong>${testing}</strong></div><div><span>Validated</span><strong>${validated}</strong></div><div><span>Open decisions</span><strong>${data.clientReverse?.decisions?.filter((d) => d.status === "open").length || 0}</strong></div></div>
+      <div class="context-actions">
+        <a class="btn small" href="${routeHref("clientReverse")}">${icon("scan", 14)} 反向情报</a>
+        <a class="btn small" href="${routeHref("hypotheses")}">${icon("layers", 14)} 假设排序</a>
+      </div>`;
   } else if (route.name === "evidence") {
     body = `
       <div class="context-kicker">EVIDENCE GOVERNANCE</div>

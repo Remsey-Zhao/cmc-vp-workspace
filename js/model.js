@@ -101,6 +101,7 @@ export const DATA_CLASS = {
   demo_assumption: { label: "DEMO ASSUMPTION", zh: "演示假设", color: "gray", note: "演示假设" },
   ai_draft: { label: "AI DRAFT", zh: "AI 草稿", color: "teal", note: "需人工复核" },
   inference: { label: "INFERENCE", zh: "分析推断", color: "amber", note: "分析师推断" },
+  hypothesis: { label: "HYPOTHESIS", zh: "未验证假设", color: "amber", note: "待验证假设，不能当作事实" },
   fact: { label: "FACT", zh: "公开事实", color: "green", note: "仍需原文复核" },
   prediction: { label: "PREDICTION", zh: "预测", color: "violet", note: "有假设与不确定性" },
   signal: { label: "SIGNAL", zh: "可观察信号", color: "teal", note: "需验证" },

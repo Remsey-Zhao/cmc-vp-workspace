@@ -27,6 +27,12 @@ const state = {
     profileId: saved?.ui?.profileId || "profile_b",
     evidenceId: saved?.ui?.evidenceId || null,
     filters: saved?.ui?.filters || {},
+    selectedHypothesisId: saved?.ui?.selectedHypothesisId || "hyp_001",
+    orgCompanyId: saved?.ui?.orgCompanyId || "org_cmc_002",
+    orgFunctionKey: saved?.ui?.orgFunctionKey || "strategy",
+    fitScenarioId: saved?.ui?.fitScenarioId || "fit_plus",
+    fitCandidateId: saved?.ui?.fitCandidateId || "cnd_syn_001",
+    fitPool: saved?.ui?.fitPool || "all",
   },
   session: {
     route: "overview",
@@ -91,6 +97,12 @@ export function resetWorkspace() {
     profileId: "profile_b",
     evidenceId: null,
     filters: {},
+    selectedHypothesisId: "hyp_001",
+    orgCompanyId: "org_cmc_002",
+    orgFunctionKey: "strategy",
+    fitScenarioId: "fit_plus",
+    fitCandidateId: "cnd_syn_001",
+    fitPool: "all",
   };
   persist();
   emit();
@@ -160,6 +172,18 @@ export function getCandidate(id) {
 
 export function getEvidence(id) {
   return state.data.evidence.find((e) => e.id === id) || null;
+}
+
+export function getOrgMapping(companyId = state.ui.orgCompanyId) {
+  return state.data.orgMappings?.find((m) => m.companyId === companyId) || state.data.orgMappings?.[0] || null;
+}
+
+export function getHypothesis(id = state.ui.selectedHypothesisId) {
+  return state.data.clientHypotheses?.items?.find((h) => h.id === id) || state.data.clientHypotheses?.items?.[0] || null;
+}
+
+export function getFitScenario(id = state.ui.fitScenarioId) {
+  return state.data.fitModel?.scenarios?.find((s) => s.id === id) || state.data.fitModel?.scenarios?.[0] || null;
 }
 
 export function getProfile(id = state.ui.profileId) {

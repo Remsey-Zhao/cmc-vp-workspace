@@ -41,6 +41,7 @@ export function dataBadge(dataClass, compact = false) {
     demo_assumption: ["DEMO", "gray", "演示假设"],
     ai_draft: ["AI DRAFT", "teal", "AI 草稿，需人工复核"],
     inference: ["INFERENCE", "amber", "分析推断"],
+    hypothesis: ["HYPOTHESIS", "amber", "未验证假设，不能当作事实"],
     fact: ["FACT", "green", "公开事实，仍需复核"],
     prediction: ["PREDICTION", "violet", "预测，有假设与不确定性"],
     signal: ["SIGNAL", "teal", "可观察信号"],
@@ -307,6 +308,10 @@ const ICONS = {
   filter: '<path d="M3 5h18l-7 8v6l-4 2v-8L3 5z"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2 5M20 4v7h-7"/>',
   eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  scan: '<path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/><circle cx="12" cy="12" r="3"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/>',
+  network: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M12 8v3M10 12l-4 4M14 12l4 4M7 16h10"/>',
+  scale: '<path d="M12 3v18M5 7h14M7 7l-3 6h6L7 7zM17 7l-3 6h6l-3-6z"/>',
 };
 
 export function icon(name, size = 16) {

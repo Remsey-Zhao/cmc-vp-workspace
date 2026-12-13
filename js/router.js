@@ -1,13 +1,17 @@
 const ROUTES = [
   { name: "overview", path: "overview" },
   { name: "client", path: "client" },
+  { name: "clientReverse", path: "client-reverse" },
+  { name: "hypotheses", path: "hypotheses" },
   { name: "position", path: "position" },
   { name: "companies", path: "companies" },
   { name: "company", path: "company/:id" },
   { name: "companyIntel", path: "company-intelligence/:id" },
+  { name: "orgMap", path: "org-map" },
   { name: "talent", path: "talent" },
   { name: "candidate", path: "candidate/:id" },
   { name: "assessment", path: "assessment" },
+  { name: "fit", path: "fit" },
   { name: "outreach", path: "outreach" },
   { name: "interviews", path: "interviews" },
   { name: "recommendation", path: "recommendation" },
@@ -58,9 +62,11 @@ export function replaceQuery(query) {
 
 export function routeHref(name, params = "", query = {}) {
   const map = {
-    overview: "overview", client: "client", position: "position",
+    overview: "overview", client: "client", clientReverse: "client-reverse", hypotheses: "hypotheses",
+    position: "position",
     companies: "companies", company: `company/${params}`, companyIntel: `company-intelligence/${params}`,
-    talent: "talent", candidate: `candidate/${params}`, assessment: "assessment",
+    orgMap: "org-map",
+    talent: "talent", candidate: `candidate/${params}`, assessment: "assessment", fit: "fit",
     outreach: "outreach", interviews: "interviews", recommendation: "recommendation",
     operations: "operations", market: "market", evidence: "evidence", settings: "settings",
   };
