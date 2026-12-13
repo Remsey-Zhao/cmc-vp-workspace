@@ -16,7 +16,7 @@ export function renderSettings(root) {
       <div>
         <span class="eyebrow">SETTINGS · DATA GOVERNANCE</span>
         <h1>工作台设置</h1>
-        <p class="page-sub">这是一个交互式前端原型，使用集中式本地数据层；FastAPI 核心通过只读 API 状态检查复用。不要把原型描述成已具备真实全球搜索能力。</p>
+        <p class="page-sub">${shareMode ? "这是加密静态共享版：数据在浏览器内解密，使用集中式本地数据层；没有服务器端会话，也不会写入核心数据库。" : "这是一个交互式前端原型，使用集中式本地数据层；FastAPI 核心通过只读 API 状态检查复用。不要把原型描述成已具备真实全球搜索能力。"}</p>
       </div>
       <div class="page-actions">
         ${shareMode ? `<button class="btn" data-lock-workspace>锁定工作台</button>` : ""}
