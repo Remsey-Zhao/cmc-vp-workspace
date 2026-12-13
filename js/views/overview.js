@@ -34,7 +34,7 @@ export function renderOverview(root) {
     { tone: "red", title: `${quality.publicHypotheses} 位公开假设未核验`, detail: "姓名、职位、汇报线均为公开来源推断，接触前必须核验。", action: routeHref("talent", "", { class: "public_hypothesis" }), label: "Talent Discovery" },
     { tone: "amber", title: "地点与薪酬带宽未锁定", detail: "CMC 高度依赖现场；地点不定等于不搜。", action: routeHref("client"), label: "Intake" },
     { tone: "amber", title: "竞业与期权风险", detail: "双强候选人通常竞业 6–12 个月，Offer 前需排雷。", action: routeHref("operations"), label: "Operations" },
-    { tone: "violet", title: "模拟数据边界", detail: `${quality.synthetic} 位候选人为演示记录，不可当作真实人才。`, action: routeHref("settings"), label: "Settings" },
+    ...(quality.synthetic ? [{ tone: "violet", title: "模拟数据边界", detail: `${quality.synthetic} 位候选人为演示记录，不可当作真实人才。`, action: routeHref("settings"), label: "Settings" }] : []),
   ];
 
   root.innerHTML = `
@@ -93,7 +93,7 @@ export function renderOverview(root) {
 
     <div class="grid grid-2" style="margin-top:12px">
       ${panel("Recent activity", `<div class="list">${data.audit.slice(0, 8).map((a) => `<div class="list-row"><div class="list-main"><strong>${esc(a.detail)}</strong><p>${esc(a.actor)} · ${esc(a.action)} · ${esc(a.at)}</p></div><span class="list-side code">${esc(a.objectType)}</span></div>`).join("")}</div>`, { kicker: "AUDIT TRAIL" })}
-      ${panel("Data discipline", `<div class="notice"><strong>${quality.publicHypotheses} 条公开来源假设</strong> · ${quality.synthetic} 条模拟记录 · ${stats.total} 条证据<br>公开信息只能证明“存在”，不能证明“本人负责”。模拟候选人仅用于演示工作流，不代表真实人才市场。<br><br><strong>没有证据 ≠ 没有能力；未知 ≠ 不匹配；自述 ≠ 已验证。</strong></div><div class="row" style="margin-top:10px"><a class="btn small" href="${routeHref("evidence")}">Evidence Center</a><a class="btn small" href="${routeHref("settings")}">Data settings</a></div>`, { kicker: "EVIDENCE-FIRST" })}
+      ${panel("Data discipline", `<div class="notice"><strong>${quality.publicHypotheses} 条公开来源假设</strong> · ${quality.synthetic} 条模拟记录 · ${stats.total} 条证据<br>公开信息只能证明“存在”，不能证明“本人负责”。${quality.synthetic ? "模拟候选人仅用于演示工作流，不代表真实人才市场。" : "60 位真实候选人的当前职位有公开来源；履历、团队与项目归属仍需核验。"}<br><br><strong>没有证据 ≠ 没有能力；未知 ≠ 不匹配；自述 ≠ 已验证。</strong></div><div class="row" style="margin-top:10px"><a class="btn small" href="${routeHref("evidence")}">Evidence Center</a><a class="btn small" href="${routeHref("settings")}">Data settings</a></div>`, { kicker: "EVIDENCE-FIRST" })}
     </div>
   `;
 

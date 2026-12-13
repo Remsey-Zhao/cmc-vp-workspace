@@ -21,7 +21,7 @@ export function renderSettings(root) {
       <div class="page-actions">
         ${shareMode ? `<button class="btn" data-lock-workspace>锁定工作台</button>` : ""}
         <button class="btn" data-export-workspace>导出工作区 JSON</button>
-        <button class="btn danger" data-reset-workspace>重置演示数据</button>
+        <button class="btn danger" data-reset-workspace>重置工作台数据</button>
       </div>
     </div>
 
@@ -61,7 +61,7 @@ export function renderSettings(root) {
 
     <div class="grid grid-2" style="margin-top:12px">
       ${panel("Scope truth", `<div class="notice"><strong>已完成（本原型）</strong><br>15 个可切换模块；公司/候选人详情；能力评分与权重敏感性；沟通草稿；面试记录；推荐报告；Kanban；证据中心；本地持久化；CSV/JSON/Markdown 导出。</div><div class="notice warn" style="margin-top:9px"><strong>未完成 / 不声称</strong><br>没有真实全球人才搜索 API；没有 LinkedIn/ATS 写入；没有自动外联；没有生产级认证；没有客户数据；没有 OCR；没有真实 S3 Object Lock/KMS。${shareMode ? "共享版使用客户端密钥加密，不是 SSO/MFA 或服务端访问控制。" : "FastAPI 核心仅作只读状态与快照复用。"}</div>`, { kicker: "HONEST STATUS" })}
-      ${panel("Reset & export", `<p class="card-copy">重置会清除本地修改，恢复到生成时的演示数据。导出 JSON 可用于备份或在另一台机器导入。</p><div class="row" style="margin-top:12px"><button class="btn danger" data-reset-workspace>重置演示数据</button><button class="btn" data-export-workspace>导出 JSON</button><a class="btn" href="${routeHref("overview")}">返回 Overview</a></div><div class="notice" style="margin-top:10px">版本：${esc(data.meta.version)} · generated ${esc(data.meta.generatedAt)}</div>`, { kicker: "MAINTENANCE" })}
+      ${panel("Reset & export", `<p class="card-copy">重置会清除本地修改，恢复到内置数据版本。导出 JSON 可用于备份或在另一台机器导入。</p><div class="row" style="margin-top:12px"><button class="btn danger" data-reset-workspace>重置工作台数据</button><button class="btn" data-export-workspace>导出 JSON</button><a class="btn" href="${routeHref("overview")}">返回 Overview</a></div><div class="notice" style="margin-top:10px">版本：${esc(data.meta.version)} · generated ${esc(data.meta.generatedAt)}</div>`, { kicker: "MAINTENANCE" })}
     </div>
   `;
 
@@ -92,7 +92,7 @@ export function renderSettings(root) {
       const json = await res.json();
       box.innerHTML = `<div class="notice"><strong>API ${res.ok ? "reachable" : "error"}</strong><br>${esc(JSON.stringify(json))}</div>`;
     } catch (error) {
-      box.innerHTML = `<div class="notice danger"><strong>API unreachable</strong><br>${esc(error.message)} · 工作台仍可使用本地演示数据。</div>`;
+      box.innerHTML = `<div class="notice danger"><strong>API unreachable</strong><br>${esc(error.message)} · 工作台仍可使用本地加密数据。</div>`;
     }
   });
 
@@ -128,9 +128,9 @@ export function renderSettings(root) {
   });
 
   root.querySelectorAll("[data-reset-workspace]").forEach((btn) => btn.addEventListener("click", () => {
-    confirmDialog("重置演示数据？", "所有本地修改、草稿、面试记录与证据审核将丢失。此操作不可撤销。", () => {
+    confirmDialog("重置工作台数据？", "所有本地修改、草稿、面试记录与证据审核将丢失。此操作不可撤销。", () => {
       resetWorkspace();
-      toast("演示数据已重置");
+      toast("工作台数据已重置");
     }, "确认重置");
   }));
 }

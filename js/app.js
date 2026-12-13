@@ -158,7 +158,7 @@ function renderShell() {
           </div>
           <div class="top-actions">
             <span class="api-status" id="apiStatus"><i></i> 接口</span>
-            <span class="demo-pill">演示数据</span>
+            <span class="demo-pill">${dataQuality().synthetic ? "演示数据" : "真实候选人版"}</span>
             ${globalThis.CMC_SHARE_MODE ? `<button class="icon-btn" data-action="lock-workspace" aria-label="锁定工作台" title="锁定并清除本标签页的解锁状态">${icon("shield", 16)}</button>` : ""}
             <button class="icon-btn" data-action="toggle-context" aria-label="上下文面板">◫</button>
             <button class="user-chip" data-action="go-settings" title="设置">
@@ -388,7 +388,7 @@ function renderContext(route) {
       ${tasks.map((t) => `<div class="context-task"><span class="dot tone-${t.priority === "high" ? "red" : t.priority === "medium" ? "amber" : "gray"}"></span><div><strong>${esc(t.title)}</strong><small>${esc(t.owner)} · ${esc(t.due)}</small></div></div>`).join("") || `<p class="context-copy">没有未完成任务。</p>`}
       <div class="context-divider"></div>
       <div class="context-kicker">数据纪律</div>
-      <p class="context-copy">${quality.publicHypotheses} 条公开来源假设未核验；${quality.synthetic} 条模拟记录仅用于演示。</p>
+      <p class="context-copy">${quality.publicHypotheses} 条公开来源假设未核验；${quality.synthetic} 条模拟记录${quality.synthetic ? "仅用于演示" : "（已清空）"}。</p>
       <a class="context-link" href="${routeHref("evidence")}">${icon("shield", 14)} 打开证据中心</a>`;
   }
   panel.innerHTML = `<div class="context-head"><span>上下文</span><button class="icon-btn" data-action="toggle-context">✕</button></div><div class="context-body">${body}</div>`;
@@ -435,7 +435,7 @@ async function checkApi() {
   if (!el) return;
   el.className = `api-status ${apiStatus}`;
   el.innerHTML = `<i></i> ${apiStatus === "live" ? "核心在线" : apiStatus === "error" ? "核心异常" : "仅演示"}`;
-  el.title = apiStatus === "live" ? "后端核心服务可用；工作台数据为本地演示数据。" : "工作台正在使用本地演示数据。";
+  el.title = apiStatus === "live" ? "后端核心服务可用；工作台数据为本地加密数据。" : "工作台正在使用本地加密数据。";
 }
 
 renderShell();
