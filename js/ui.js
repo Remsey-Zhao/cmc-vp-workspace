@@ -155,10 +155,10 @@ export function typeBadge(type) {
 
 export function poolBadge(pool) {
   const map = {
-    A: ["A POOL · 双平台", "green"],
-    B: ["B POOL · 抗体优先", "teal"],
-    C: ["C POOL · 多肽优先", "orange"],
-    unassigned: ["UNASSIGNED", "gray"],
+    A: ["A 池 · 双平台", "green"],
+    B: ["B 池 · 抗体优先", "teal"],
+    C: ["C 池 · 多肽优先", "orange"],
+    unassigned: ["未分组", "gray"],
   };
   const [label, tone] = map[pool] || [pool, "gray"];
   return `<span class="badge tone-${tone} pool-badge">${esc(label)}</span>`;
@@ -166,15 +166,15 @@ export function poolBadge(pool) {
 
 export function stageBadge(stage) {
   const map = {
-    researching: ["Researching", "gray"],
-    longlist: ["Longlist", "steel"],
-    contacted: ["Contacted", "amber"],
-    interview: ["Interview", "violet"],
-    shortlist: ["Shortlist", "teal"],
-    recommended: ["Recommended", "green"],
+    researching: ["研究中", "gray"],
+    longlist: ["长名单", "steel"],
+    contacted: ["已联系", "amber"],
+    interview: ["面试中", "violet"],
+    shortlist: ["短名单", "teal"],
+    recommended: ["已推荐", "green"],
     offer: ["Offer", "orange"],
-    onboard: ["Onboard", "blue"],
-    not_interested: ["Not Interested", "red"],
+    onboard: ["已入职", "blue"],
+    not_interested: ["无意向", "red"],
   };
   const [label, tone] = map[stage] || [stage, "gray"];
   return `<span class="badge tone-${tone}">${esc(label)}</span>`;
