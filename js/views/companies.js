@@ -1,6 +1,6 @@
 import { getData, update, audit, canEdit, getUI } from "../store.js";
 import { navigate, routeHref } from "../router.js";
-import { esc, dataBadge, typeBadge, badge, panel, toast, emptyState, openModal, closeModal, download } from "../ui.js";
+import { esc, dataBadge, typeBadge, badge, panel, toast, emptyState, openModal, closeModal, download, icon } from "../ui.js";
 import {
   agentExamples,
   buildCompanyAgentBrief,
@@ -22,11 +22,6 @@ export function renderCompanies(root) {
   const data = getData();
   const state = { q: "", type: "", region: "", platform: "", dataClass: "", sort: "priority", agent: null };
   const regions = [...new Set(data.companies.map((c) => c.region))].sort();
-  const capabilities = data.capabilities || [];
-  const project = data.project || {};
-  const client = data.client || {};
-  const meta = data.meta || {};
-  const gapFunctions = capabilities.filter((c) => c.build || /待补/.test(String(c.owner || "")));
   const examples = agentExamples(data);
 
   root.innerHTML = `
@@ -42,33 +37,11 @@ export function renderCompanies(root) {
       </div>
     </div>
 
-    <section class="agent-console" id="companyAgent" aria-label="CMC 搜寻智能体" role="search">
-      <div class="agent-top">
-        <div class="agent-id">
-          <span class="agent-orb" aria-hidden="true"><i></i>AI</span>
-          <div class="agent-title">
-            <span class="eyebrow">CMC RESEARCH AGENT · LOCAL INTELLIGENCE</span>
-            <h2>用一句话描述搜寻任务，智能体给出可解释的公司分析</h2>
-            <p>理解地区、平台、供给指标与证据条件；结果直接驱动下方公司地图，同时给出优先顺序、能力缺口、人才可及性与下一步验证动作。</p>
-          </div>
-        </div>
-        <div class="agent-badges">
-          <span class="agent-live"><i></i>ON-DEVICE</span>
-          <span class="agent-chip-static">NO EXTERNAL API</span>
-          <span class="agent-chip-static">DETERMINISTIC</span>
-        </div>
-      </div>
-
-      <div class="agent-mandate">
-        <span><b>MANDATE</b>${esc(project.name || "CMC VP")}</span>
-        <span><b>CLIENT</b>${esc(client.stage || "演示假设")} · CMC ${esc(client.cmcTeam || "—")} 人</span>
-        <span><b>GAPS</b>${gapFunctions.length}/${capabilities.length} 职能待补/新建</span>
-        <span><b>DATA</b>${esc(meta.version || "—")}</span>
-      </div>
-
-      <form class="agent-form" id="companyAgentForm">
+    <div class="filter-bar agent-filter-bar">
+      <form class="field grow agent-search-field" id="companyAgentForm" role="search">
+        <span>Search agent</span>
         <div class="agent-input-row">
-          <span class="agent-caret" aria-hidden="true">›</span>
+          <span class="agent-search-icon" aria-hidden="true">${icon("search", 14)}</span>
           <input
             id="companyAgentInput"
             class="agent-input"
@@ -76,38 +49,27 @@ export function renderCompanies(root) {
             type="search"
             autocomplete="off"
             spellcheck="false"
-            placeholder="例如：找中国、多肽供给不低于80的公司；或：比较两家公司的能力结构"
+            placeholder="找中国、多肽供给不低于80的公司；或比较两家公司"
             aria-label="CMC 搜寻智能体输入"
-            aria-describedby="agentHint"
           >
-          <button class="btn primary agent-submit" type="submit">分析 <span>↵</span></button>
-          <button class="btn ghost agent-reset" type="button" data-agent-clear title="清除智能体条件，保留手动筛选">清除</button>
-          <button class="btn ghost agent-reset" type="button" data-agent-reset title="重置所有筛选">重置</button>
-        </div>
-        <div class="agent-hint" id="agentHint">
-          <span>Enter 运行 · 输入时仍按关键词即时筛选 · 支持中文/English · 本地规则推理，数据不出浏览器</span>
-          <span>结果可叠加下方手动筛选</span>
+          <button class="btn primary small agent-submit" type="submit">分析</button>
         </div>
       </form>
-
-      <div class="agent-examples">
-        <span class="agent-example-label">TRY</span>
-        ${examples.map((example) => `<button class="agent-example" type="button" data-agent-prompt="${esc(example)}">${esc(example)}</button>`).join("")}
-      </div>
-
-      <div id="companyAgentStale" class="agent-stale-note hidden" role="status">查询已修改；按 Enter 重新运行智能体。</div>
-      <div id="companyAgentAnswer" class="agent-answer hidden" aria-live="polite" aria-atomic="false"></div>
-    </section>
-
-    <div class="filter-bar">
-      <span class="filter-label">MANUAL FILTERS · 叠加智能体</span>
       <label class="field"><span>Type</span><select class="select" data-filter="type">${TYPE_OPTIONS.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
       <label class="field"><span>Region</span><select class="select" data-filter="region"><option value="">All regions</option>${regions.map((r) => `<option>${esc(r)}</option>`).join("")}</select></label>
       <label class="field"><span>Platform</span><select class="select" data-filter="platform"><option value="">All platforms</option><option value="peptide">Peptide</option><option value="adc">ADC</option><option value="antibody">Antibody</option><option value="pdc">PDC</option></select></label>
       <label class="field"><span>Data class</span><select class="select" data-filter="dataClass"><option value="">All data</option><option value="public_hypothesis">Public hypothesis</option><option value="synthetic">Synthetic</option><option value="user_entered">User input</option></select></label>
       <label class="field"><span>Sort</span><select class="select" data-filter="sort"><option value="priority">Priority</option><option value="relevance">Agent relevance</option><option value="candidates">Candidates</option><option value="name">Name</option><option value="peptide">Peptide supply</option><option value="global">Global supply</option></select></label>
       <span class="filter-count" id="companyCount"></span>
+      <div class="agent-prompts" id="companyAgentPrompts">
+        <span class="filter-label">TRY</span>
+        ${examples.map((example) => `<button class="filter-chip" type="button" data-agent-prompt="${esc(example)}">${esc(example)}</button>`).join("")}
+        <span class="agent-local-note">LOCAL · ENTER 运行 · 可与筛选叠加</span>
+      </div>
     </div>
+
+    <div id="companyAgentStale" class="agent-stale-note hidden" role="status">查询已修改；按 Enter 重新运行智能体。</div>
+    <section id="companyAgentAnswer" class="panel agent-brief hidden" aria-live="polite" aria-atomic="false"></section>
 
     <div class="company-grid" id="companyGrid"></div>
     <div id="companyEmpty" class="hidden"></div>
@@ -221,42 +183,48 @@ export function renderCompanies(root) {
       </div>` : "";
     const scope = brief.scopeNote ? `<div class="agent-scope">${esc(brief.scopeNote)}</div>` : "";
     return `
-      <div class="agent-answer-head">
+      <div class="panel-head">
         <div>
           <span class="eyebrow">${esc(brief.modeLabel)} BRIEF · LOCAL ANALYSIS</span>
-          <h3>${esc(brief.headline)}</h3>
-          <div class="agent-intent"><span class="agent-intent-label">我理解</span>${understood}</div>
+          <h3>搜寻分析简报</h3>
         </div>
-        <div class="agent-confidence">
-          <strong>${confidence}%</strong>
-          <span>INTENT CONFIDENCE</span>
-          <div class="agent-confidence-bar"><i style="width:${Math.max(2, confidence)}%"></i></div>
+        <div class="panel-actions">
+          <span class="agent-conf-inline" title="意图解析置信度，不是数据置信度"><b>${confidence}%</b> INTENT</span>
+          <button class="btn small" type="button" data-agent-clear>清除条件</button>
+          <button class="btn small" type="button" data-agent-reset>重置筛选</button>
         </div>
       </div>
-      ${stats}
-      ${comparison}
-      <div class="agent-analysis">
-        <div class="agent-findings">${sections}</div>
-        <aside class="agent-side">
-          <div class="agent-side-box warn"><h4>证据与边界</h4><ul>${brief.caveats.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
-          <div class="agent-side-box"><h4>下一步验证</h4><ul>${brief.actions.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
-          <div class="agent-side-box"><h4>适配逻辑</h4><p>${esc(brief.mandateLogic)}</p></div>
-        </aside>
+      <div class="panel-body">
+        <h3 class="agent-headline">${esc(brief.headline)}</h3>
+        <div class="agent-intent"><span class="agent-intent-label">我理解</span>${understood}</div>
+        ${stats}
+        ${comparison}
+        <div class="agent-analysis">
+          <div class="agent-findings">${sections}</div>
+          <aside class="agent-side">
+            <div class="agent-side-box warn"><h4>证据与边界</h4><ul>${brief.caveats.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
+            <div class="agent-side-box"><h4>下一步验证</h4><ul>${brief.actions.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></div>
+            <div class="agent-side-box"><h4>适配逻辑</h4><p>${esc(brief.mandateLogic)}</p></div>
+          </aside>
+        </div>
+        ${matches}
+        <div class="agent-followups"><span class="agent-intent-label">继续追问</span>${brief.followUps.map((item) => `<button class="filter-chip" type="button" data-agent-prompt="${esc(item)}">${esc(item)}</button>`).join("")}</div>
+        ${scope}
       </div>
-      ${matches}
-      <div class="agent-followups"><span class="agent-intent-label">继续追问</span>${brief.followUps.map((item) => `<button class="agent-example" type="button" data-agent-prompt="${esc(item)}">${esc(item)}</button>`).join("")}</div>
-      ${scope}
     `;
   }
 
   function renderAgentAnswer() {
+    const prompts = root.querySelector("#companyAgentPrompts");
     if (!state.agent?.brief) {
       agentBox.classList.add("hidden");
       agentBox.innerHTML = "";
+      prompts?.classList.remove("hidden");
       return;
     }
     agentBox.innerHTML = agentAnswerHTML(state.agent.brief);
     agentBox.classList.remove("hidden");
+    prompts?.classList.add("hidden");
     agentBox.classList.toggle("agent-stale", Boolean(agentInput.value.trim() && agentInput.value.trim() !== state.agent.query));
   }
 
