@@ -17,6 +17,7 @@ const ROUTES = [
   { name: "recommendation", path: "recommendation" },
   { name: "operations", path: "operations" },
   { name: "market", path: "market" },
+  { name: "news", path: "news" },
   { name: "evidence", path: "evidence" },
   { name: "settings", path: "settings" },
 ];
@@ -68,7 +69,7 @@ export function routeHref(name, params = "", query = {}) {
     orgMap: "org-map",
     talent: "talent", candidate: `candidate/${params}`, assessment: "assessment", fit: "fit",
     outreach: "outreach", interviews: "interviews", recommendation: "recommendation",
-    operations: "operations", market: "market", evidence: "evidence", settings: "settings",
+    operations: "operations", market: "market", news: "news", evidence: "evidence", settings: "settings",
   };
   const qs = new URLSearchParams(query).toString();
   return `#/${map[name] || name}${qs ? `?${qs}` : ""}`;

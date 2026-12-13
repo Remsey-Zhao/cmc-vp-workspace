@@ -18,6 +18,7 @@ import { renderInterviews } from "./views/interviews.js";
 import { renderRecommendation } from "./views/recommendation.js";
 import { renderOperations } from "./views/operations.js";
 import { renderMarket } from "./views/market.js";
+import { renderNews } from "./views/news.js";
 import { renderEvidence } from "./views/evidence.js";
 import { renderSettings } from "./views/settings.js";
 
@@ -34,6 +35,7 @@ const NAV = [
     ["companyIntel", "公司情报", "search"],
     ["orgMap", "CMC 组织映射", "network"],
     ["market", "市场情报", "globe"],
+    ["news", "市场新闻", "news"],
   ]},
   { group: "人才", items: [
     ["talent", "人才搜索", "user"],
@@ -72,6 +74,7 @@ const VIEWS = {
   recommendation: { title: "客户推荐", render: renderRecommendation },
   operations: { title: "猎聘运营", render: renderOperations },
   market: { title: "市场情报", render: renderMarket },
+  news: { title: "市场新闻", render: renderNews },
   evidence: { title: "证据中心", render: renderEvidence },
   settings: { title: "设置", render: renderSettings },
 };
@@ -359,6 +362,16 @@ function renderContext(route) {
       <div class="context-actions">
         <a class="btn small" href="${routeHref("clientReverse")}">${icon("scan", 14)} 反向情报</a>
         <a class="btn small" href="${routeHref("hypotheses")}">${icon("layers", 14)} 假设排序</a>
+      </div>`;
+  } else if (route.name === "news") {
+    body = `
+      <div class="context-kicker">新闻监控</div>
+      <div class="context-stat-row"><div><strong>30′</strong><span>抓取频率</span></div><div><strong>RSS</strong><span>公开来源</span></div><div><strong>本地</strong><span>规则分析</span></div></div>
+      <div class="context-note"><strong>监控范围</strong><span>多肽、抗体、ADC、CDMO、产能、质量与监管新闻；付费墙和未提供 RSS 的来源可能缺失。</span></div>
+      <div class="context-note warn"><strong>预测边界</strong><span>市场预测是 12–18 个月招聘与能力需求假设，不是投资建议。</span></div>
+      <div class="context-actions">
+        <a class="btn small" href="${routeHref("market")}">${icon("globe", 14)} 市场情报</a>
+        <a class="btn small" href="${routeHref("companies")}">${icon("building", 14)} 公司地图</a>
       </div>`;
   } else if (route.name === "evidence") {
     body = `

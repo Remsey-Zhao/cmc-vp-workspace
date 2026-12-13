@@ -1,11 +1,13 @@
 import { getData, getUI, update, audit, canEdit, activeProfile, profileAssessment } from "../store.js";
-import { COMPETENCIES, DIMENSIONS } from "../model.js";
+import { COMPETENCIES, DIMENSIONS, dimensionScores } from "../model.js";
 import { navigate, routeHref } from "../router.js";
-import { esc, dataBadge, poolBadge, stageBadge, badge, toast, emptyState, openModal, closeModal, download, confidence, gateBadge } from "../ui.js";
+import { parseCandidates, candidateImportTemplate } from "../candidate-import.js";
+import { esc, dataBadge, poolBadge, stageBadge, badge, toast, emptyState, openModal, closeModal, download, confidence, gateBadge, candidateLinks, externalLink } from "../ui.js";
 
 export function renderTalent(root, route) {
   const data = getData();
   const profile = activeProfile();
+  const companyById = new Map(data.companies.map((company) => [company.id, company]));
   const state = {
     q: route.query.q || "",
     pool: route.query.pool || "",
@@ -29,6 +31,7 @@ export function renderTalent(root, route) {
       </div>
       <div class="page-actions">
         <button class="btn" data-export-talent>导出 CSV</button>
+        <button class="btn" data-import-talent ${canEdit() ? "" : "disabled"}>导入人才</button>
         <button class="btn primary" data-add-candidate ${canEdit() ? "" : "disabled"}>+ 新增候选人</button>
       </div>
     </div>
@@ -104,7 +107,7 @@ export function renderTalent(root, route) {
       const a = profileAssessment(c, profile.id);
       return `<tr data-candidate-row="${c.id}">
         <td><input type="checkbox" data-select="${c.id}" ${selected.has(c.id) ? "checked" : ""}></td>
-        <td><div class="person-cell"><span class="avatar">${esc(c.name.slice(0, 2).toUpperCase())}</span><div><strong>${esc(c.name)}</strong><small>${esc(c.region)} · ${esc(c.pool)} pool</small></div></div></td>
+        <td><div class="person-cell"><span class="avatar">${esc(c.name.slice(0, 2).toUpperCase())}</span><div><strong>${esc(c.name)}</strong><small>${esc(c.region)} · ${esc(c.pool)} pool</small><div class="person-links">${candidateLinks(c, companyById.get(c.companyId)).slice(0, 3).map((link) => externalLink(link, "link-chip")).join("")}</div></div></div></td>
         <td><strong>${esc(c.title)}</strong><div class="small dim">${esc(c.company)}</div></td>
         <td>${poolBadge(c.pool)}</td>
         <td><div class="match-cell"><span class="score">${a.overall.toFixed(1)}</span><span class="match-bar"><i style="width:${a.overall}%"></i></span></div></td>
@@ -117,7 +120,7 @@ export function renderTalent(root, route) {
       </tr>`;
     }).join("") : `<tr><td colspan="11">${emptyState("没有匹配候选人", "调整筛选条件，或新增候选人。")}</td></tr>`;
     body.querySelectorAll("[data-candidate-row]").forEach((row) => row.addEventListener("click", (event) => {
-      if (event.target.closest("input")) return;
+      if (event.target.closest("input, a")) return;
       navigate(`candidate/${row.dataset.candidateRow}`);
     }));
     body.querySelectorAll("[data-select]").forEach((box) => box.addEventListener("change", () => {
@@ -216,6 +219,209 @@ export function renderTalent(root, route) {
           });
           closeModal();
           toast("候选人已新增");
+        });
+      },
+    });
+  });
+
+  function importCandidateRows(rows) {
+    const stamp = Date.now();
+    const stats = { added: 0, updated: 0, companies: 0 };
+    const key = (value) => String(value || "").trim().toLowerCase().replace(/\s+/g, "");
+    update((draft) => {
+      const companyMap = new Map();
+      for (const company of draft.companies) {
+        if (company.name) companyMap.set(key(company.name), company);
+        if (company.nameEn) companyMap.set(key(company.nameEn), company);
+      }
+
+      rows.forEach((row, index) => {
+        let company = companyMap.get(key(row.company));
+        if (!company && row.company && row.company !== "待核实") {
+          company = {
+            id: `org_imp_${stamp}_${index}`,
+            name: row.company, nameEn: "",
+            types: ["multi"], primaryType: "multi",
+            hq: row.region || "待核实", region: row.region || "待核实",
+            founded: null, stage: "待核实", website: "",
+            summary: "通过人才导入创建；公司信息待补。",
+            products: [], platforms: { antibody: false, peptide: false, adc: false, pdc: false },
+            sites: [], cdmo: "待核实", orgHead: "待核实", orgFunctions: [],
+            signal: "人才导入创建，待补公司证据。",
+            dataClass: "user_entered", verification: "user_entered",
+            talentSupply: { antibody: 50, peptide: 50, commercial: 50, global: 50, executive: 50, mobility: 50 },
+            cmcScores: { usp: 3, dsp: 3, analytical: 3, formulation: 3, process: 3, scaleup: 3, techtransfer: 3, gmp: 3, commercial: 3, peptide: 3, adc: 3, regcmc: 3 },
+            signals: [], synthetic: false,
+          };
+          draft.companies.push(company);
+          companyMap.set(key(company.name), company);
+          stats.companies += 1;
+        }
+        if (!company) {
+          company = draft.companies.find((item) => item.name === "待核实") || null;
+        }
+        if (!company) {
+          company = {
+            id: `org_imp_${stamp}_${index}`,
+            name: "待核实", nameEn: "",
+            types: ["multi"], primaryType: "multi",
+            hq: row.region || "待核实", region: row.region || "待核实",
+            founded: null, stage: "待核实", website: "",
+            summary: "人才导入创建；公司待核实。",
+            products: [], platforms: { antibody: false, peptide: false, adc: false, pdc: false },
+            sites: [], cdmo: "待核实", orgHead: "待核实", orgFunctions: [],
+            signal: "人才导入创建，待补公司证据。",
+            dataClass: "user_entered", verification: "user_entered",
+            talentSupply: { antibody: 50, peptide: 50, commercial: 50, global: 50, executive: 50, mobility: 50 },
+            cmcScores: { usp: 3, dsp: 3, analytical: 3, formulation: 3, process: 3, scaleup: 3, techtransfer: 3, gmp: 3, commercial: 3, peptide: 3, adc: 3, regcmc: 3 },
+            signals: [], synthetic: false,
+          };
+          draft.companies.push(company);
+          companyMap.set(key(company.name), company);
+          stats.companies += 1;
+        }
+
+        const existing = draft.candidates.find((candidate) => (
+          key(candidate.name) === key(row.name)
+          && (candidate.companyId === company.id || key(candidate.company) === key(company.name))
+        ));
+        if (existing) {
+          if (row.title && row.title !== "待核实") {
+            existing.title = row.title;
+            existing.headline = `${row.title} · ${existing.company}`;
+          }
+          if (row.region && row.region !== "待核实") existing.region = row.region;
+          if (row.linkedinUrl) existing.linkedinUrl = row.linkedinUrl;
+          if (row.sourceUrl) existing.sourceUrl = row.sourceUrl;
+          if (row.email) existing.email = row.email;
+          if (row.notes) existing.notes = row.notes;
+          const duplicate = draft.evidence.find((item) => item.candidateId === existing.id
+            && item.source === row.source && (item.url || "") === (row.sourceUrl || ""));
+          if (!duplicate) {
+            const evidenceId = `evd_imp_${stamp}_${index}`;
+            draft.evidence.push({
+              id: evidenceId, candidateId: existing.id, companyId: company.id,
+              source: row.source || "用户导入", url: row.sourceUrl || "",
+              publicationDate: "", accessDate: new Date().toISOString().slice(0, 10),
+              originalText: `${row.name} — ${row.title || existing.title} @ ${company.name}。${row.notes || "用户导入补充。"}`,
+              language: "zh", type: "user_input", status: "pending", confidence: 0.5,
+              reviewer: "未审核", verificationDate: "", dataClass: "user_entered",
+              note: "用户导入，待核验。",
+            });
+            existing.evidenceIds.push(evidenceId);
+          }
+          stats.updated += 1;
+          return;
+        }
+
+        const candidateId = `cnd_imp_${stamp}_${index}`;
+        const evidenceId = `evd_imp_${stamp}_${index}`;
+        const scores = {};
+        for (const competency of COMPETENCIES) {
+          scores[competency.key] = {
+            level: 2, confidence: 0.5, evidenceIds: [evidenceId],
+            status: "pending", note: "导入初判，待验证。",
+          };
+        }
+        const imported = {
+          id: candidateId, personId: candidateId,
+          name: row.name, nameEn: row.nameEn || "",
+          companyId: company.id, company: company.name,
+          title: row.title || "待核实", region: row.region || company.region || "待核实",
+          country: "", years: null, education: "待核实", currentSince: "待核实",
+          headline: `${row.title || "待核实"} · ${company.name}`,
+          summary: row.notes || `用户导入：${row.title || "待核实"} @ ${company.name}；履历与职责待核实。`,
+          dataClass: "user_entered", verification: "user_entered",
+          pool: row.pool || "unassigned", stage: row.stage || "researching",
+          tags: ["用户导入", "待核实"],
+          career: row.title && row.title !== "待核实" ? [{
+            id: `car_imp_${stamp}_${index}`, companyId: company.id, company: company.name,
+            title: row.title, start: "待核实", end: "至今", current: true,
+            scope: "待核实", achievements: [], evidenceIds: [evidenceId], verification: "user_entered",
+          }] : [],
+          projects: [], scores, dimensions: dimensionScores({ scores }),
+          leadership: { teamSize: null, budget: null, locations: row.region || "", cdmo: null, manufacturing: null, quality: null, crossFunctional: null, global: null, note: "待核实" },
+          evidenceIds: [evidenceId], outreachStatus: "not_contacted", contactLog: [], interviews: [],
+          notes: row.notes || "", nextAction: "核验履历与职责",
+          sourcePath: ["用户导入", row.source || "文件导入"],
+          linkedinUrl: row.linkedinUrl || "", sourceUrl: row.sourceUrl || "", email: row.email || "",
+          synthetic: false,
+        };
+        draft.candidates.push(imported);
+        draft.evidence.push({
+          id: evidenceId, candidateId, companyId: company.id,
+          source: row.source || "用户导入", url: row.sourceUrl || "",
+          publicationDate: "", accessDate: new Date().toISOString().slice(0, 10),
+          originalText: `${row.name} — ${row.title || "待核实"} @ ${company.name}。${row.notes || "用户导入。"}`,
+          language: "zh", type: "user_input", status: "pending", confidence: 0.5,
+          reviewer: "未审核", verificationDate: "", dataClass: "user_entered",
+          note: "用户导入，待核验。",
+        });
+        stats.added += 1;
+      });
+      audit("candidate.import", "candidate", `${stamp}`, `导入候选人：新增 ${stats.added}，更新 ${stats.updated}，新增公司 ${stats.companies}`);
+    });
+    return stats;
+  }
+
+  root.querySelector("[data-import-talent]")?.addEventListener("click", () => {
+    if (!canEdit()) return toast("只读角色无法导入", "red");
+    openModal({
+      title: "导入人才信息",
+      wide: true,
+      body: `<div class="notice"><strong>支持 CSV / JSON。</strong> 必填“姓名”；建议包含公司、职位、地区、领英主页、来源、来源链接与备注。链接只接受 http/https；重复的“姓名 + 公司”会更新现有候选人，其余新增为“用户录入”。</div>
+        <div class="import-file-row">
+          <span class="field-label">选择文件</span>
+          <input type="file" id="importFile" accept=".csv,.json,text/csv,application/json" hidden>
+          <button class="btn" type="button" id="importPickFile">选择 CSV / JSON 文件</button>
+          <span class="small dim" id="importFileName">未选择文件</span>
+        </div>
+        <label class="field" style="margin-top:10px"><span>或粘贴 CSV / JSON</span><textarea class="textarea" id="importText" placeholder="姓名,公司,职位,地区,领英主页,来源,来源链接,备注&#10;张三,示例生物,CMC 副总裁,中国,https://www.linkedin.com/in/...,公司官网,https://...,会议演讲"></textarea></label>
+        <div id="importPreview" class="import-preview"><p class="small dim">选择文件或粘贴内容后预览。</p></div>`,
+      actions: `<button class="btn ghost" data-action="modal-close">取消</button><button class="btn" type="button" id="downloadImportTemplate">下载模板</button><button class="btn primary" type="button" id="runImport" disabled>导入</button>`,
+      onMount(modal) {
+        let parsed = { rows: [], errors: [] };
+        const fileInput = modal.querySelector("#importFile");
+        const pickButton = modal.querySelector("#importPickFile");
+        const fileName = modal.querySelector("#importFileName");
+        const textArea = modal.querySelector("#importText");
+        const preview = modal.querySelector("#importPreview");
+        const runButton = modal.querySelector("#runImport");
+
+        function renderPreview() {
+          const errors = parsed.errors.length ? `<div class="notice warn"><strong>提示</strong><br>${parsed.errors.slice(0, 6).map(esc).join("<br>")}</div>` : "";
+          const rows = parsed.rows.length ? `<div class="table-wrap" style="margin-top:8px"><table class="data"><thead><tr><th>姓名</th><th>公司</th><th>职位</th><th>来源</th></tr></thead><tbody>${parsed.rows.slice(0, 6).map((row) => `<tr><td>${esc(row.name)}</td><td>${esc(row.company)}</td><td>${esc(row.title)}</td><td>${esc(row.source)}</td></tr>`).join("")}</tbody></table></div>${parsed.rows.length > 6 ? `<p class="small dim">仅展示前 6 行，共 ${parsed.rows.length} 行。</p>` : ""}` : "";
+          preview.innerHTML = `${errors}<p class="small dim">识别到 ${parsed.rows.length} 行有效数据${parsed.errors.length ? `，${parsed.errors.length} 条提示` : ""}。</p>${rows}`;
+          runButton.disabled = parsed.rows.length === 0;
+        }
+
+        function parseText(text, filename = "") {
+          parsed = parseCandidates(text, filename);
+          renderPreview();
+        }
+
+        pickButton.addEventListener("click", () => fileInput.click());
+        fileInput.addEventListener("change", async () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          fileName.textContent = file.name;
+          try {
+            const text = await file.text();
+            textArea.value = text;
+            parseText(text, file.name);
+          } catch (error) {
+            toast(`文件读取失败：${error.message}`, "red");
+          }
+        });
+        textArea.addEventListener("input", () => parseText(textArea.value));
+        modal.querySelector("#downloadImportTemplate").addEventListener("click", () => {
+          download("cmc-人才导入模板.csv", candidateImportTemplate(), "text/csv;charset=utf-8");
+        });
+        runButton.addEventListener("click", () => {
+          if (!parsed.rows.length) return toast("没有可导入的数据", "amber");
+          const stats = importCandidateRows(parsed.rows);
+          closeModal();
+          toast(`导入完成：新增 ${stats.added}，更新 ${stats.updated}，新增公司 ${stats.companies}`, "green");
         });
       },
     });

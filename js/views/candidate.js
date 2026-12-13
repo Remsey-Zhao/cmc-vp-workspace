@@ -1,7 +1,7 @@
 import { getData, getCandidate, getCompany, getUI, update, audit, canEdit, isAdmin, activeProfile, profileAssessment } from "../store.js";
 import { COMPETENCIES, DIMENSIONS, EVIDENCE_STATUS, STAGES } from "../model.js";
 import { navigate, routeHref } from "../router.js";
-import { esc, dataBadge, poolBadge, stageBadge, badge, evidenceBadge, confidence, levelDots, progress, toast, emptyState, openModal, closeModal, sectionHead, panel, gateBadge } from "../ui.js";
+import { esc, dataBadge, poolBadge, stageBadge, badge, evidenceBadge, confidence, levelDots, progress, toast, emptyState, openModal, closeModal, sectionHead, panel, gateBadge, candidateLinks, externalLink } from "../ui.js";
 
 export function renderCandidate(root, route) {
   const data = getData();
@@ -34,6 +34,7 @@ export function renderCandidate(root, route) {
         <div class="hero-badges">${dataBadge(candidate.dataClass)}${poolBadge(candidate.pool)}${stageBadge(candidate.stage)}${candidate.synthetic ? badge("DEMO ONLY", "violet") : ""}${candidate.verification === "unverified" ? badge("UNVERIFIED", "amber") : ""}</div>
         <p class="card-copy" style="margin-top:10px;max-width:760px">${esc(candidate.summary)}</p>
         <div class="tag-row" style="margin-top:8px">${candidate.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+        <div class="candidate-external-links">${candidateLinks(candidate, company).map((link) => externalLink(link, "btn small")).join("")}</div>
       </div>
       <div class="hero-metrics">
         <div><strong>${assessment.overall.toFixed(1)}</strong><span>Match</span></div>
@@ -186,5 +187,5 @@ function leadershipTab(candidate) {
 
 function evidenceTab(candidate, evidence) {
   if (!evidence.length) return emptyState("没有证据", "新增证据后才能用于推荐。");
-  return `<div class="panel"><div class="table-wrap"><table class="data"><thead><tr><th>ID</th><th>Source</th><th>Excerpt</th><th>Status</th><th>Confidence</th><th>Reviewer</th></tr></thead><tbody>${evidence.map((e) => `<tr onclick="location.hash='#/evidence?evidence=${e.id}'"><td class="code">${esc(e.id)}</td><td>${esc(e.source)}<div class="small dim">${esc(e.publicationDate || e.accessDate)}</div></td><td><div class="evidence-text">${esc(e.originalText)}</div></td><td>${evidenceBadge(e.status)}</td><td>${confidence(e.confidence)}</td><td class="small dim">${esc(e.reviewer)}</td></tr>`).join("")}</tbody></table></div></div><div class="row" style="margin-top:10px"><a class="btn" href="${routeHref("evidence", "", { candidate: candidate.id })}">Open in Evidence Center</a></div>`;
+  return `<div class="panel"><div class="table-wrap"><table class="data"><thead><tr><th>ID</th><th>来源</th><th>原文摘录</th><th>状态</th><th>置信度</th><th>核验人</th><th>源网页</th></tr></thead><tbody>${evidence.map((e) => `<tr onclick="location.hash='#/evidence?evidence=${e.id}'"><td class="code">${esc(e.id)}</td><td>${esc(e.source)}<div class="small dim">${esc(e.publicationDate || e.accessDate)}</div></td><td><div class="evidence-text">${esc(e.originalText)}</div></td><td>${evidenceBadge(e.status)}</td><td>${confidence(e.confidence)}</td><td class="small dim">${esc(e.reviewer)}</td><td>${e.url ? `<a class="link-chip" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">打开源网页 ↗</a>` : "—"}</td></tr>`).join("")}</tbody></table></div></div><div class="row" style="margin-top:10px"><a class="btn" href="${routeHref("evidence", "", { candidate: candidate.id })}">打开证据中心</a></div>`;
 }

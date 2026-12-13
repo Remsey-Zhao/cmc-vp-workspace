@@ -1,6 +1,58 @@
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 export const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ESC[ch]);
 
+export function safeHttpUrl(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  try {
+    const url = new URL(text);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+export function candidateLinks(candidate, company) {
+  if (!candidate) return [];
+  if (candidate.synthetic) {
+    return [{ label: "模拟人才 · 无真实外部链接", url: "", disabled: true }];
+  }
+  const query = [candidate.nameEn || candidate.name, candidate.company, candidate.title]
+    .filter(Boolean).join(" ");
+  const links = [];
+  const linkedin = safeHttpUrl(candidate.linkedinUrl);
+  if (linkedin) links.push({ label: "领英主页", url: linkedin, kind: "linkedin" });
+  else {
+    links.push({
+      label: "领英搜索",
+      url: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(query)}`,
+      kind: "linkedin_search",
+    });
+  }
+  const source = safeHttpUrl(candidate.sourceUrl);
+  if (source) links.push({ label: "信息来源", url: source, kind: "source" });
+  const website = safeHttpUrl(company?.website || candidate.companyWebsite);
+  if (website) links.push({ label: "公司官网", url: website, kind: "company" });
+  if (!source) {
+    links.push({
+      label: "公开来源搜索",
+      url: `https://www.bing.com/search?q=${encodeURIComponent(`${query} CMC`)}`,
+      kind: "search",
+    });
+  }
+  return links;
+}
+
+export function externalLink(link, className = "badge tone-gray") {
+  if (!link?.url) {
+    return `<span class="${className} ${link?.disabled ? "tone-violet" : ""}">${esc(link?.label || "无链接")}</span>`;
+  }
+  const hint = String(link.kind || "").includes("search")
+    ? "外部搜索会把姓名/公司作为关键词发送到目标网站"
+    : "在新标签打开外部链接";
+  return `<a class="${className}" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" title="${esc(hint)}">${esc(link.label)} ↗</a>`;
+}
+
 export function localizeTerms(value) {
   return String(value ?? "")
     .replace(/\bADC\s*\/\s*PDC\b/gi, "抗体偶联/多肽偶联")
@@ -251,7 +303,7 @@ export function openModal({ title, body, actions = "", wide = false, onMount }) 
   const root = document.getElementById("modalRoot");
   root.innerHTML = `<div class="modal-backdrop" data-action="modal-close"></div>
     <div class="modal ${wide ? "modal-wide" : ""}" role="dialog" aria-modal="true">
-      <div class="modal-head"><div><span class="eyebrow">WORKSPACE ACTION</span><h2>${esc(title)}</h2></div><button class="icon-btn" data-action="modal-close" aria-label="关闭">✕</button></div>
+      <div class="modal-head"><div><span class="eyebrow">工作台操作</span><h2>${esc(title)}</h2></div><button class="icon-btn" data-action="modal-close" aria-label="关闭">✕</button></div>
       <div class="modal-body">${body}</div>
       ${actions ? `<div class="modal-actions">${actions}</div>` : ""}
     </div>`;
@@ -325,6 +377,7 @@ const ICONS = {
   target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   building: '<path d="M4 21V5l8-3v19M12 8h8v13M7 8h2M7 12h2M7 16h2M16 12h1M16 16h1"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  news: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   gauge: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.5"/>',
   send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',

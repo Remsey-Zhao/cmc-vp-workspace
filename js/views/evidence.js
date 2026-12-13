@@ -79,7 +79,7 @@ export function renderEvidence(root, route) {
     count.textContent = `${rows.length} / ${data.evidence.length}`;
     body.innerHTML = rows.length ? rows.map((e) => {
       const subject = e.candidateId ? (data.candidates.find((c) => c.id === e.candidateId)?.name || e.candidateId) : (data.companies.find((c) => c.id === e.companyId)?.name || e.companyId || "—");
-      return `<tr class="evidence-row ${selected?.id === e.id ? "active" : ""}" data-evidence-row="${e.id}"><td class="code">${esc(e.id)}</td><td><strong>${esc(subject)}</strong><div class="small dim">${e.candidateId ? "person" : "company"}</div></td><td>${esc(e.source)}<div class="small dim">${esc(e.publicationDate || e.accessDate)}</div></td><td><div class="evidence-text">${esc(e.originalText)}</div></td><td>${evidenceBadge(e.status)}</td></tr>`;
+      return `<tr class="evidence-row ${selected?.id === e.id ? "active" : ""}" data-evidence-row="${e.id}"><td class="code">${esc(e.id)}</td><td><strong>${esc(subject)}</strong><div class="small dim">${e.candidateId ? "person" : "company"}</div></td><td>${esc(e.source)}${e.url ? ` <a class="link-chip" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">源网页 ↗</a>` : ""}<div class="small dim">${esc(e.publicationDate || e.accessDate)}</div></td><td><div class="evidence-text">${esc(e.originalText)}</div></td><td>${evidenceBadge(e.status)}</td></tr>`;
     }).join("") : `<tr><td colspan="5">${emptyState("没有匹配证据", "调整筛选条件。")}</td></tr>`;
     body.querySelectorAll("[data-evidence-row]").forEach((row) => row.addEventListener("click", () => navigate(`evidence?evidence=${row.dataset.evidenceRow}${state.tab !== "all" ? `&tab=${state.tab}` : ""}`)));
   }
@@ -170,7 +170,7 @@ function evidenceDetail(e, data) {
     <div class="evidence-meta">
       <div><span>Subject</span><strong>${esc(subject)}</strong></div>
       <div><span>Source</span><strong>${esc(e.source)}</strong></div>
-      <div><span>URL</span><strong>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noreferrer">open</a>` : "—"}</strong></div>
+      <div><span>源网页</span><strong>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">打开源网页 ↗</a>` : "—"}</strong></div>
       <div><span>Published</span><strong>${esc(e.publicationDate || "—")}</strong></div>
       <div><span>Accessed</span><strong>${esc(e.accessDate || "—")}</strong></div>
       <div><span>Reviewer</span><strong>${esc(e.reviewer || "—")}</strong></div>

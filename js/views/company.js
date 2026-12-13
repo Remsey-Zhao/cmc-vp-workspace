@@ -1,6 +1,6 @@
 import { getData, getCompany, getUI, update, audit, canEdit } from "../store.js";
 import { navigate, routeHref } from "../router.js";
-import { esc, panel, badge, dataBadge, typeBadge, classificationBadge, confidence, progress, emptyState, toast, openModal, closeModal, sectionHead } from "../ui.js";
+import { esc, panel, badge, dataBadge, typeBadge, classificationBadge, confidence, progress, emptyState, toast, openModal, closeModal, sectionHead, safeHttpUrl } from "../ui.js";
 import { barList, radar } from "../charts.js";
 
 const CMC_LABELS = {
@@ -32,6 +32,7 @@ export function renderCompany(root, route) {
         <p class="page-sub">${esc(company.nameEn || "")} · ${esc(company.hq)} · ${esc(company.region)} · ${esc(company.stage)}</p>
       </div>
       <div class="page-actions">
+        ${safeHttpUrl(company.website) ? `<a class="btn" href="${esc(safeHttpUrl(company.website))}" target="_blank" rel="noopener noreferrer">访问官网 ↗</a>` : ""}
         <button class="btn" data-edit-company ${editable ? "" : "disabled"}>编辑公司</button>
         <a class="btn primary" href="${routeHref("talent", "", { company: company.id })}">查看关联候选人</a>
       </div>
@@ -248,5 +249,5 @@ function signalsTab(company) {
 
 function evidenceTab(evidence) {
   if (!evidence.length) return emptyState("没有公司证据", "在 Evidence Center 新增来源。");
-  return `<div class="panel"><div class="table-wrap"><table class="data"><thead><tr><th>ID</th><th>Source</th><th>Excerpt</th><th>Status</th><th>Confidence</th></tr></thead><tbody>${evidence.map((e) => `<tr onclick="location.hash='#/evidence?evidence=${e.id}'"><td class="code">${esc(e.id)}</td><td>${esc(e.source)}</td><td><div class="evidence-text">${esc(e.originalText)}</div></td><td>${badge(e.status, e.status === "synthetic" ? "violet" : "amber")}</td><td>${confidence(e.confidence)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  return `<div class="panel"><div class="table-wrap"><table class="data"><thead><tr><th>ID</th><th>来源</th><th>原文摘录</th><th>状态</th><th>置信度</th><th>源网页</th></tr></thead><tbody>${evidence.map((e) => `<tr onclick="location.hash='#/evidence?evidence=${e.id}'"><td class="code">${esc(e.id)}</td><td>${esc(e.source)}</td><td><div class="evidence-text">${esc(e.originalText)}</div></td><td>${badge(e.status, e.status === "synthetic" ? "violet" : "amber")}</td><td>${confidence(e.confidence)}</td><td>${e.url ? `<a class="link-chip" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">打开源网页 ↗</a>` : "—"}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
